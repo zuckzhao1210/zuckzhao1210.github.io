@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#faf9f6" />
+    <meta name="description" content="Personal homepage — projects, notes and ideas." />
+    <title>Portfolio</title>
+    <link rel="icon" href="media/mark.svg" />
+    <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="site.css" />
+    <script defer src="content.js"></script>
+    <script defer src="home.js"></script>
+    <script defer src="vendor/gsap/gsap.min.js"></script>
+    <script defer src="vendor/gsap/ScrollTrigger.min.js"></script>
+    <script defer src="scroll.js"></script>
+  </head>
+  <body>
+    <header class="nav">
+      <nav class="wrap nav__bar" aria-label="Main">
+        <a href="#top" class="nav__logo"
+          ><img src="media/mark.svg" width="30" height="25" alt="" /><span data-name>Portfolio</span></a
+        >
+        <a class="nav__link" href="#projects">Projects</a>
+        <a class="nav__link" href="#notes">Notes</a>
+        <a class="nav-cta" href="#about"
+          ><span>About<span class="wide"> me</span></span> <i class="arrow down"></i
+        ></a>
+      </nav>
+    </header>
+    <main id="top">
+      <section class="hero hero--split" aria-labelledby="hero-h">
+        <div class="wrap">
+          <div class="hero__grid">
+            <div class="hero__text">
+              <p class="hero__kicker">Personal homepage</p>
+              <h1 id="hero-h">Hello,<br />world.</h1>
+              <div class="scroll-cue" aria-hidden="true"><i></i><i></i><i></i></div>
+              <p class="hero__lead">A space for projects, notes and ideas.</p>
+              <div class="btn-row">
+                <a href="#projects" class="btn btn--primary">Explore work <i class="arrow"></i></a>
+              </div>
+            </div>
+            <div class="hero__media span-6 start-7 graph-paper">
+              <img
+                src="media/board.webp"
+                width="1254"
+                height="1254"
+                fetchpriority="high"
+                alt="A chalk drawing of a gradient descent path, with pixel stickers of a star, a planet and an astronaut."
+              />
+              <svg class="chalk" viewBox="0 0 1254 1254" preserveAspectRatio="none" aria-hidden="true">
+                <path
+                  d="M798 450 C769 510 765 546 738 583 Q724 605 706 622 L620 716 L566 781"
+                  stroke="#fff394"
+                  stroke-width="6"
+                  stroke-linecap="round"
+                  fill="none"
+                />
+                <g class="chalk-dot">
+                  <circle r="29" fill="#ffc128" fill-opacity=".17" />
+                  <circle r="16" fill="#ffb620" stroke="#fffdeb" stroke-width="4" />
+                  <circle r="6" fill="white" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="work" class="wrap" aria-labelledby="work-title">
+        <h2 id="work-title">Work &amp; notes</h2>
+        <div class="tabs" role="tablist" aria-label="Browse">
+          <button role="tab" id="projects" aria-selected="true" aria-controls="list-projects">
+            Projects <span class="mono">00</span>
+          </button>
+          <button role="tab" id="notes" aria-selected="false" aria-controls="list-notes" tabindex="-1">
+            Notes <span class="mono">00</span>
+          </button>
+        </div>
+        <div class="graph-paper showcase">
+          <div role="tabpanel" id="list-projects" aria-labelledby="projects"></div>
+          <div role="tabpanel" id="list-notes" aria-labelledby="notes" hidden></div>
+        </div>
+      </section>
+      <section id="about" aria-labelledby="about-title">
+        <div class="wrap about-grid">
+          <div class="portrait">
+            <img id="avatar" alt="" width="140" height="140" src="media/flower.svg" loading="lazy" />
+          </div>
+          <div>
+            <h2 id="about-title">About me</h2>
+            <p id="bio">Bio coming soon.</p>
+            <div id="links" hidden></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div class="wrap foot-links">
+        <span data-name>Portfolio</span><a href="#top">Back to top <i class="arrow up"></i></a>
+      </div>
+      <div class="signature wrap" aria-hidden="true">
+        <img src="media/mark.svg" width="36" height="30" alt="" /><span data-name>Portfolio</span>
+      </div>
+      <div class="sunset" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </footer>
+  </body>
+</html>

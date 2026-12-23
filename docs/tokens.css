@@ -1,0 +1,25 @@
+:root {
+  --p-bg: #faf9f6;
+  --p-surface: #f2f1ed;
+  --p-ink: #181817;
+  --p-muted: #5c5c57;
+  --p-accent: #ff5428;
+  --p-accent-ink: #111111;
+  --p-action: #ff5428;
+  --p-action-ink: #111111;
+  --p-inv-bg: #181817;
+  --p-inv-surface: #252524;
+  --p-inv-ink: #faf9f6;
+  --p-inv-muted: #9b9b98;
+  --p-inv-accent: #ff5428;
+  --p-inv-accent-ink: #111111;
+  --p-inv-action: #ff5428;
+  --p-inv-action-ink: #111111;
+  --font-display: 'Manrope', system-ui, sans-serif;
+  --font-text: 'Manrope', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --display-weight: 500;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.045em;
+  --ly-scale: 0.97;
+}

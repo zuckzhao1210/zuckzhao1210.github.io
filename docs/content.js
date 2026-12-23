@@ -1,0 +1,18 @@
+// 仅填写准备公开的资料。留空时使用默认界面，联系方式留空时隐藏。
+window.homepage = {
+  name: '',
+  headline: 'Hello,\nworld.',
+  intro: 'A space for projects, notes and ideas.',
+  bio: '',
+  avatar: '', // 例如 media/avatar.webp
+  links: [
+    // { label: 'GitHub', url: 'https://github.com/...' },
+    // { label: 'Email', url: 'mailto:...' },
+  ],
+  projects: [
+    // { title: '项目名', description: '项目介绍', url: 'https://...', icon: 'planet', date: '2026' },
+  ],
+  notes: [
+    // { title: '文章标题', description: '摘要', url: 'https://...', date: '2026-01-01', icon: 'bolt' },
+  ],
+};
