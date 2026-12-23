@@ -23,48 +23,258 @@
     return '';
   }
 
-  if (data.name) {
-    document.title = data.name;
-    document.querySelectorAll('[data-name]').forEach((el) => (el.textContent = data.name));
-    if (Array.from(data.name).length > 10) $('.signature').classList.add('compact');
-  }
-  if (data.headline) $('#hero-h').textContent = data.headline;
-  if (data.intro) {
-    $('.hero__lead').textContent = data.intro;
-    $('meta[name=description]').content = data.intro;
-  }
-  if (data.bio) $('#bio').textContent = data.bio;
-  if (data.avatar) $('#avatar').src = data.avatar;
-  for (const contact of data.links || []) {
-    const url = linkURL(contact.url, true);
-    if (!url || !contact.label) continue;
-    const a = element('a', contact.label);
-    a.href = url;
+  const page = $('main').dataset.page;
+  const params = new URLSearchParams(location.search);
+  const name = data.name || 'Portfolio';
+  const groups = {};
+  function link(label, href, style = 'row') {
+    const a = element('a', label, style);
+    a.href = href;
     a.append(element('i', '', 'arrow'));
-    $('#links').append(a);
-    $('#links').hidden = false;
+    return a;
   }
+  for (const type of ['projects', 'notes']) {
+    const ids = new Set();
+    groups[type] = (data[type] || [])
+      .filter((i) => i.title)
+      .map((item, index) => {
+        const key = item.slug || item.title;
+        let id = key,
+          suffix = 2;
+        while (ids.has(id)) id = key + '-' + suffix++;
+        ids.add(id);
+        return {
+          ...item,
+          type,
+          id,
+          tags: [...new Set(item.tags || [])],
+          index,
+          href: type.slice(0, -1) + '.html?' + new URLSearchParams({ id }),
+        };
+      });
+    const fly = $('#fly-' + type);
+    for (const item of groups[type].slice(0, 2)) fly.append(link(item.title, item.href));
+  }
+  const all = [...groups.projects, ...groups.notes];
+  const pages = {
+    projects: 'Projects',
+    notes: 'Notes',
+    topics: 'Topics',
+    archive: 'Archive',
+    about: 'About me',
+  };
+  document.title = page ? (pages[page] || 'Details') + ' · ' + name : name;
+  document.querySelectorAll('[data-name]').forEach((el) => (el.textContent = name));
+  if (Array.from(name).length > 10) $('.signature').classList.add('compact');
+  if (!page) {
+    if (data.headline) $('#hero-h').textContent = data.headline;
+    if (data.intro) $('.hero__lead').textContent = data.intro;
+  }
+  if ($('#bio')) {
+    if (data.bio) $('#bio').textContent = data.bio;
+    if (data.avatar) $('#avatar').src = data.avatar;
+    for (const contact of data.links || []) {
+      const url = linkURL(contact.url, true);
+      if (!url || !contact.label) continue;
+      $('#links').append(link(contact.label, url, 'contact'));
+      $('#links').hidden = false;
+    }
+  }
+  $('meta[name=description]').content =
+    (page === 'about' && data.bio) || (page ? document.title : data.intro || name);
 
-  function card(item, index) {
-    const url = linkURL(item.url);
-    const row = element(url ? 'a' : 'article', '', 'entry');
-    if (url) row.href = url;
-    const info = element('div', '', 'entry-text');
-    if (item.date) info.append(element('p', item.date, 'mono'));
-    info.append(element('h3', item.title));
-    if (item.description) info.append(element('p', item.description));
-    if (url) info.append(element('i', '', 'arrow'));
-    const icon = icons.includes(item.icon) ? item.icon : icons[index % icons.length];
+  function artFor(item) {
+    const icon = icons.includes(item.icon) ? item.icon : icons[item.index % icons.length];
     const art = element('div', '', 'art ' + icon);
     const image = element('img');
     image.alt = '';
     image.loading = 'lazy';
     image.src = 'media/' + icon + '.svg';
     art.append(image);
-    row.append(info, art);
+    return art;
+  }
+  function card(item) {
+    const row = element(item.href ? 'a' : 'article', '', 'entry');
+    if (item.href) row.href = item.href;
+    const info = element('div', '', 'entry-text');
+    const meta = [item.date, ...(item.tags || [])].filter(Boolean).join(' / ');
+    if (meta) info.append(element('p', meta, 'mono'));
+    info.append(element('h3', item.title));
+    if (item.description) info.append(element('p', item.description));
+    if (item.href) info.append(element('i', '', 'arrow'));
+    row.append(info, artFor(item));
     return row;
   }
-
+  function empty(type, icon) {
+    return card({ title: 'No ' + type + ' yet.', icon });
+  }
+  const collection = $('#collection');
+  function filters(choices) {
+    const bar = element('nav', '', 'filters');
+    bar.setAttribute('aria-label', 'Filter');
+    for (const [label, url, current] of choices) {
+      const a = element('a', label);
+      a.href = url;
+      if (current) a.setAttribute('aria-current', 'page');
+      bar.append(a);
+    }
+    collection.append(bar);
+  }
+  function tags(items) {
+    return [...new Set(items.flatMap((i) => i.tags))];
+  }
+  function topic(tag, type = '') {
+    const q = new URLSearchParams();
+    if (type) q.set('type', type);
+    if (tag) q.set('tag', tag);
+    return 'topics.html' + (q.size ? '?' + q : '');
+  }
+  function row(item) {
+    const a = link(item.title, item.href);
+    a.prepend(element('span', [item.date, pages[item.type]].filter(Boolean).join(' / '), 'mono'));
+    return a;
+  }
+  function gallery(list) {
+    const track = element('div', '', 'gallery');
+    track.append(...list.map(card));
+    if (list.length > 1) {
+      const controls = element('div', '', 'gallery-controls');
+      const counter = element('span', '', 'mono');
+      const prev = element('button', ''),
+        next = element('button', '');
+      for (const [btn, label, offset] of [
+        [prev, 'Previous project', -1],
+        [next, 'Next project', 1],
+      ]) {
+        btn.setAttribute('aria-label', label);
+        btn.append(element('i', '', 'arrow'));
+        btn.onclick = () => track.scrollBy({ left: offset * track.clientWidth });
+      }
+      controls.append(counter, prev, next);
+      collection.append(controls);
+      function update() {
+        const n = Math.round(track.scrollLeft / track.clientWidth);
+        counter.textContent = n + 1 + ' / ' + list.length;
+        prev.disabled = n === 0;
+        next.disabled = n === list.length - 1;
+      }
+      track.onscroll = update;
+      collection.append(track);
+      update();
+    } else collection.append(track);
+  }
+  if (page === 'projects' || page === 'notes') {
+    const list = groups[page];
+    const tag = params.get('tag');
+    const options = tags(list);
+    if (options.length || tag)
+      filters([
+        ['All', page + '.html', !tag],
+        ...options.map((t) => [t, page + '.html?tag=' + encodeURIComponent(t), t === tag]),
+      ]);
+    const matches = tag ? list.filter((i) => i.tags.includes(tag)) : list;
+    if (!matches.length) collection.append(empty(page, page === 'projects' ? 'planet' : 'bolt'));
+    else if (page === 'projects') gallery(matches);
+    else collection.append(...matches.map(card));
+  }
+  if (page === 'topics') {
+    const type = ['projects', 'notes'].includes(params.get('type')) ? params.get('type') : '';
+    const items = groups[type] || all;
+    const tag = params.get('tag');
+    filters([
+      ['All', topic(), !type && !tag],
+      ...['projects', 'notes'].map((t) => [pages[t], topic('', t), type === t && !tag]),
+    ]);
+    const topics = tags(items);
+    if (tag) {
+      collection.append(element('h2', tag));
+      const matches = items.filter((i) => i.tags.includes(tag));
+      if (!matches.length) collection.append(element('p', 'No matches.'));
+      collection.append(...matches.map(row));
+    } else if (!topics.length) collection.append(empty('topics', 'eye'));
+    else
+      for (const t of topics) {
+        const a = link(t, topic(t, type));
+        a.prepend(
+          element('span', String(items.filter((i) => i.tags.includes(t)).length).padStart(2, '0'), 'mono')
+        );
+        collection.append(a);
+      }
+  }
+  if (page === 'archive') {
+    const byYear = new Map();
+    for (const item of groups.notes) {
+      const year = String(item.date || '').match(/^\d{4}/)?.[0] || 'Undated';
+      if (!byYear.has(year)) byYear.set(year, []);
+      byYear.get(year).push(item);
+    }
+    if (!byYear.size) collection.append(empty('notes', 'phones'));
+    for (const year of [...byYear.keys()].sort((a, b) => (Number(b) || 0) - (Number(a) || 0))) {
+      const items = byYear.get(year).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      collection.append(element('h2', year), ...items.map(row));
+    }
+  }
+  if (page === 'project' || page === 'note') {
+    const type = page + 's';
+    const list = groups[type];
+    const item = list.find((i) => i.id === params.get('id'));
+    const back = $('.page-head a');
+    back.href = type + '.html';
+    back.textContent = pages[type];
+    $('h1').textContent = item?.title || 'Entry not found';
+    document.title = $('h1').textContent + ' · ' + name;
+    if (item) {
+      $('meta[name=description]').content = item.description || document.title;
+      const intro = element('div', '', 'detail');
+      const copy = element('div');
+      if (item.date) copy.append(element('p', item.date, 'mono'));
+      if (item.description) copy.append(element('p', item.description, 'summary'));
+      for (const t of item.tags) {
+        const a = element('a', '#' + t, 'tag');
+        a.href = topic(t);
+        copy.append(a);
+      }
+      const external = linkURL(item.url);
+      if (external)
+        copy.append(link(page === 'note' ? 'Read original' : 'Visit project', external, 'btn btn--primary'));
+      intro.append(copy, artFor(item));
+      collection.append(intro);
+      if (item.body)
+        collection.append(
+          element('article', Array.isArray(item.body) ? item.body.join('\n\n') : item.body, 'prose')
+        );
+      if (list.length > 1) collection.append(row(list[(item.index + 1) % list.length]));
+    }
+  }
+  const searchIndex = [
+    { title: 'Home', href: './', text: [name, data.intro, data.headline] },
+    ...Object.entries(pages).map(([id, title]) => ({
+      title,
+      href: id + '.html',
+      text: id === 'about' ? [data.bio] : [],
+    })),
+    ...all.map((i) => ({
+      title: i.title,
+      href: i.href,
+      type: i.type,
+      text: [i.description, i.body, i.date, ...i.tags],
+    })),
+  ];
+  const input = $('#search input');
+  const results = $('#results');
+  input.oninput = () => {
+    const query = input.value.trim().toLowerCase();
+    const matches = searchIndex.filter((i) =>
+      query ? [i.title, ...i.text].join(' ').toLowerCase().includes(query) : !i.type
+    );
+    results.replaceChildren(...matches.map((i) => (i.type ? row(i) : link(i.title, i.href))));
+    if (!matches.length) results.append(element('p', 'No results.'));
+  };
+  input.onkeydown = (e) => {
+    if (e.isComposing) return;
+    if (e.key === 'Enter') results.querySelector('a')?.click();
+    if (e.key === 'ArrowDown') results.querySelector('a')?.focus();
+  };
   function select(id) {
     for (const tab of tabs) {
       const active = tab.id === id;
@@ -72,20 +282,14 @@
       tab.tabIndex = active ? 0 : -1;
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
     }
-    document.querySelectorAll('.nav__link').forEach((a) => {
-      if (a.hash === '#' + id && location.hash === a.hash) a.setAttribute('aria-current', 'location');
-      else a.removeAttribute('aria-current');
-    });
   }
   for (const [index, tab] of tabs.entries()) {
-    const entries = (data[tab.id] || []).filter((item) => item.title);
-    tab.querySelector('span').textContent = String(entries.length).padStart(2, '0');
+    const list = groups[tab.id];
+    tab.querySelector('span').textContent = String(list.length).padStart(2, '0');
     const panel = document.getElementById(tab.getAttribute('aria-controls'));
-    if (!entries.length) {
-      panel.append(card({ title: 'No ' + tab.id + ' yet.', icon: index ? 'bolt' : 'planet' }, 0));
-    } else {
-      panel.append(...entries.map(card));
-    }
+    panel.append(...list.slice(0, 3).map(card));
+    if (!list.length) panel.append(empty(tab.id, index ? 'bolt' : 'planet'));
+    panel.append(link('View all ' + tab.id, tab.id + '.html', 'btn btn--primary'));
     tab.onclick = () => {
       history.replaceState(null, '', '#' + tab.id);
       select(tab.id);
@@ -101,7 +305,6 @@
   }
   function sync() {
     if (tabs.some((tab) => location.hash === '#' + tab.id)) select(location.hash.slice(1));
-    else document.querySelectorAll('.nav__link').forEach((a) => a.removeAttribute('aria-current'));
   }
   window.addEventListener('hashchange', sync);
   sync();

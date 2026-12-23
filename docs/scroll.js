@@ -19,61 +19,65 @@
 
       // The path uses the same coordinates as the square chalkboard artwork.
       const chalk = document.querySelector('.chalk');
-      const path = chalk.querySelector('path');
-      const dot = chalk.querySelector('.chalk-dot');
-      const length = path.getTotalLength();
-      gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
-      gsap.set(chalk, { autoAlpha: 1 });
-      const placeDot = (progress) => {
-        const { x, y } = path.getPointAtLength(length * progress);
-        dot.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
-      };
-      placeDot(0);
-      gsap.to(path, {
-        strokeDashoffset: 0,
-        ease: 'none',
-        onUpdate() {
-          placeDot(this.progress());
-        },
-        scrollTrigger: {
-          trigger: '.hero',
-          start: 'top top',
-          end: wide ? 'bottom 46%' : 'bottom 29%',
-          scrub: 0.28,
-        },
-      });
+      if (chalk) {
+        const path = chalk.querySelector('path');
+        const dot = chalk.querySelector('.chalk-dot');
+        const length = path.getTotalLength();
+        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
+        gsap.set(chalk, { autoAlpha: 1 });
+        const placeDot = (progress) => {
+          const { x, y } = path.getPointAtLength(length * progress);
+          dot.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
+        };
+        placeDot(0);
+        gsap.to(path, {
+          strokeDashoffset: 0,
+          ease: 'none',
+          onUpdate() {
+            placeDot(this.progress());
+          },
+          scrollTrigger: {
+            trigger: '.hero',
+            start: 'top top',
+            end: wide ? 'bottom 46%' : 'bottom 29%',
+            scrub: 0.28,
+          },
+        });
 
-      if (wide) {
-        gsap.fromTo(
-          '.scroll-cue i',
-          { opacity: 0.17 },
-          {
-            opacity: 1,
-            duration: 0.42,
-            ease: 'sine.inOut',
-            stagger: { each: 0.19, repeat: 5, yoyo: true },
-            scrollTrigger: {
-              trigger: '.hero',
-              start: -1,
-              end: 'bottom 45%',
-              toggleActions: 'play pause resume reset',
-            },
-          }
-        );
+        if (wide) {
+          gsap.fromTo(
+            '.scroll-cue i',
+            { opacity: 0.17 },
+            {
+              opacity: 1,
+              duration: 0.42,
+              ease: 'sine.inOut',
+              stagger: { each: 0.19, repeat: 5, yoyo: true },
+              scrollTrigger: {
+                trigger: '.hero',
+                start: -1,
+                end: 'bottom 45%',
+                toggleActions: 'play pause resume reset',
+              },
+            }
+          );
+        }
+
+        gsap.from('.hero__text > h1, .hero__lead, .hero .btn-row', {
+          opacity: 0.45,
+          y: 22,
+          stagger: 0.075,
+          duration: 0.65,
+          ease: 'power3.out',
+        });
+        gsap.from('.showcase [role=tabpanel]', {
+          y: distance,
+          ease: 'power1.out',
+          scrollTrigger: { trigger: '.tabs', start: 'top 90%', end: 'bottom 30%', scrub: 0.32 },
+        });
+      } else {
+        gsap.from('main h1', { y: 22, opacity: 0.45, duration: 0.55, ease: 'power3.out' });
       }
-
-      gsap.from('.hero__text > h1, .hero__lead, .hero .btn-row', {
-        opacity: 0.45,
-        y: 22,
-        stagger: 0.075,
-        duration: 0.65,
-        ease: 'power3.out',
-      });
-      gsap.from('.showcase [role=tabpanel]', {
-        y: distance,
-        ease: 'power1.out',
-        scrollTrigger: { trigger: '.tabs', start: 'top 90%', end: 'bottom 30%', scrub: 0.32 },
-      });
       for (const heading of document.querySelectorAll('main h2')) {
         gsap.from(heading, {
           y: distance * 0.65,
@@ -87,14 +91,19 @@
           },
         });
       }
-      gsap.from('#avatar', {
-        y: distance,
-        rotation: -10,
-        scale: 0.72,
-        duration: 0.75,
-        ease: 'back.out(1.45)',
-        scrollTrigger: { trigger: '#about', start: 'clamp(top 85%)', toggleActions: 'play none none reset' },
-      });
+      if (document.querySelector('#avatar'))
+        gsap.from('#avatar', {
+          y: distance,
+          rotation: -10,
+          scale: 0.72,
+          duration: 0.75,
+          ease: 'back.out(1.45)',
+          scrollTrigger: {
+            trigger: '#about',
+            start: 'clamp(top 85%)',
+            toggleActions: 'play none none reset',
+          },
+        });
       gsap.from('.signature > *', {
         y: distance * 1.6,
         stagger: 0.12,
@@ -120,7 +129,7 @@
       return () => {
         resize.disconnect();
         cancelAnimationFrame(frame);
-        dot.removeAttribute('transform');
+        chalk?.querySelector('.chalk-dot').removeAttribute('transform');
       };
     }
   );
