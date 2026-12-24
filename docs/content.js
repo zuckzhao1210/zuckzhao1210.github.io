@@ -5,13 +5,13 @@ window.homepage = {
   intro: '“The sea has no memory. But I do.”',
   introAuthor: 'Gangplank',
   footerQuote: '“Neither the flames nor the depths could claim me.”',
-  bio: 'I’m Zhe Zhao, based in Beijing, China. I develop robotics software and backend systems at Anyverse Dynamics.\n\nI love playing Gangplank in League of Legends, but I’m only Emerald.',
+  bio: 'I’m Zhe Zhao, based in Beijing, China. I develop robotics software and backend systems.\n\nI love playing Gangplank in League of Legends, but I’m only Emerald.',
   zh: {
     headline: '欢迎来到\n比尔吉沃特',
     intro: '“大海没有记忆，但我有。”',
     introAuthor: '普朗克',
     footerQuote: '“不管是烈火还是深海，都取不走我的命。”',
-    bio: '我是赵哲，现居中国北京。在无界动力（Anyverse Dynamics）从事机器人软件开发和后端开发。\n\n我喜欢在《英雄联盟》里玩普朗克，不过段位只有翡翠。',
+    bio: '我是赵哲，现居中国北京，从事机器人软件和后端系统开发。\n\n我喜欢在《英雄联盟》里玩普朗克，不过段位只有翡翠。',
   },
   avatar: 'media/zhe-zhao.png',
   links: [

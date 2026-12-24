@@ -38,10 +38,10 @@ test('switches page controls without translating matching post titles, topics, t
   const home = page('index.html', w.localStorage.getItem('bilgewater.language'));
   t.after(() => home.close());
   const doc = home.document;
-  assert.match(doc.querySelector('#bio').textContent, /赵哲/);
+  assert.match(doc.querySelector('#bio').textContent, /赵哲.*北京.*机器人软件和后端系统开发/);
   assert.equal(doc.querySelector('#list-notes .btn').textContent, '查看全部笔记');
   doc.querySelector('[data-language]').click();
-  assert.match(doc.querySelector('#bio').textContent, /Zhe Zhao.*Beijing, China.*Anyverse Dynamics/);
+  assert.match(doc.querySelector('#bio').textContent, /Zhe Zhao.*Beijing, China.*robotics software and backend systems/);
   assert.equal(doc.querySelector('#list-notes .btn').textContent, 'View all notes');
   assert.equal(doc.documentElement.lang, 'en');
 });
