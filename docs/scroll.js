@@ -80,10 +80,16 @@
           },
         });
       gsap.from('.signature > span', {
-        y: document.querySelector('.home-footer') ? 8 : distance * 1.6,
+        y: distance * 1.6,
         stagger: 0.12,
         ease: 'power2.out',
-        scrollTrigger: { trigger: '.signature', start: 'clamp(top 91%)', end: 'max', scrub: 0.28 },
+        scrollTrigger: {
+          trigger: '.signature',
+          // The shorter home footer needs the full distance from entering the viewport to the page end.
+          start: document.querySelector('.home-footer') ? 'clamp(top bottom)' : 'clamp(top 91%)',
+          end: 'max',
+          scrub: 0.28,
+        },
       });
       gsap.from('.sunset i', {
         scaleX: 0,
