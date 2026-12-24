@@ -1,3 +1,7 @@
+/* Tab can jump from the contents to references several screens below. */
+html:has(:focus-visible) {
+  scroll-behavior: auto;
+}
 .read-grid {
   display: grid;
   grid-template-columns: clamp(190px, 22%, 244px) minmax(0, 1fr);
