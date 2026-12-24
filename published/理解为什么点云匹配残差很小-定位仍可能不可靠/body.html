@@ -1,0 +1,223 @@
+<blockquote>
+<p>学习日期：2026-12-23 ～ 2026-12-24<br>
+主题：点云配准、线性代数基础、几何退化、最小二乘与线性相关<br>
+目标：理解为什么点云匹配残差很小，定位仍可能不可靠，并为后续学习雅可比矩阵、Hessian 和传感器融合打基础。</p>
+</blockquote>
+<h2>1. 线性代数基础</h2>
+<h3>1.1 向量（Vector）</h3>
+<p>二维位移向量 $\mathbf v=(3,4)$ 表示沿 X 轴移动 3 米，沿 Y 轴移动 4 米。其长度为：</p>
+<p>$$
+|\mathbf v|=\sqrt{3^2+4^2}=5\ \mathrm{m}
+$$</p>
+<p>单位向量的长度为 1，常用来表示方向。法向量（Normal Vector）与直线或平面垂直。例如，沿 X 轴延伸的墙面，其单位法向量可以是 $(0,1)$ 或 $(0,-1)$。</p>
+<h3>1.2 点积（Dot Product）</h3>
+<p>两个向量对应分量相乘后求和：</p>
+<p>$$
+\mathbf a\cdot\mathbf b=a_xb_x+a_yb_y
+$$</p>
+<p>当 $\mathbf b$ 是单位向量时，点积等于 $\mathbf a$ 在 $\mathbf b$ 方向上的有符号投影长度。</p>
+<table>
+<thead>
+<tr>
+<th>计算</th>
+<th style="text-align:right">结果</th>
+<th>几何含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>$(3,4)\cdot(1,0)$</td>
+<td style="text-align:right">3</td>
+<td>X 方向投影</td>
+</tr>
+<tr>
+<td>$(3,4)\cdot(0,1)$</td>
+<td style="text-align:right">4</td>
+<td>Y 方向投影</td>
+</tr>
+<tr>
+<td>$(3,4)\cdot(0,-1)$</td>
+<td style="text-align:right">-4</td>
+<td>反向的 Y 投影</td>
+</tr>
+</tbody>
+</table>
+<p>如果墙面的法向量为 $\mathbf n=(0,1)$，误差向量为 $\mathbf e=(0.4,0.02)$ 米，则：</p>
+<p>$$
+r=\mathbf n\cdot\mathbf e=0\times0.4+1\times0.02=0.02\ \mathrm{m}
+$$</p>
+<p>虽然 X 方向存在 40 厘米误差，墙面法向残差却仅为 2 厘米。这是已经答对的第一道理解题。</p>
+<h2>2. 第 1 课：点云配准与几何退化</h2>
+<h3>2.1 点到平面 ICP</h3>
+<p>设 $\mathbf p_i$ 为源点云的点，$\mathbf q_i$ 为地图对应点，$\mathbf n_i$ 为地图对应面的单位法向量，$T$ 为将源点云变换至地图坐标系的位姿变换。点到平面的有符号残差是：</p>
+<p>$$
+r_i=\mathbf n_i^\mathsf T(T\mathbf p_i-\mathbf q_i)
+$$</p>
+<p>残差表示误差向量在平面法向量上的投影，不是两个点之间完整的欧氏距离，也不是整机的实际定位误差。</p>
+<h3>2.2 长走廊为何容易出现定位退化？</h3>
+<p>假设两面墙沿 X 方向平行延伸，没有端墙、门框等其他几何特征。只考虑二维平移，固定航向角：</p>
+<ul>
+<li>沿 Y 移动：点到墙面的距离变化，激光雷达可感知。</li>
+<li>沿 X 移动：点到墙面的距离可能保持不变，理想模型无法约束 X。</li>
+</ul>
+<p>这种情况下，即使点云匹配结果看起来很好，纵向位置也可能漂移。问题不是优化器计算得不够快，而是几何观测本身缺少相应方向的信息。</p>
+<h3>2.3 矩阵、转置与雅可比（Jacobian）</h3>
+<p>在固定航向、等权重、对应关系固定的二维平移模型中，设位移误差为 $(x,y)$。单个点的残差对位移的变化率恰好是法向量的两个分量。将每个点的变化率按行排列即可得到雅可比矩阵 $J$。</p>
+<p>例如，两个法向量为 $(0,1)$ 的侧墙点和一个法向量为 $(1,0)$ 的端墙点：</p>
+<p>$$
+J=
+\begin{bmatrix}
+0&amp;1\
+0&amp;1\
+1&amp;0
+\end{bmatrix}
+$$</p>
+<p>转置：交换行和列。</p>
+<p>$$
+J^\mathsf T=
+\begin{bmatrix}
+0&amp;0&amp;1\
+1&amp;1&amp;0
+\end{bmatrix}
+$$</p>
+<p>矩阵乘法：左矩阵的每一行与右矩阵的每一列做点积。高斯–牛顿方法常用的曲率矩阵（若目标函数带 $1/2$ 系数）为：</p>
+<p>$$
+H=J^\mathsf TJ=
+\begin{bmatrix}
+1&amp;0\
+0&amp;2
+\end{bmatrix}
+$$</p>
+<p>在这个简化例子中，X 方向有一个单位约束，Y 方向有两个单位约束。</p>
+<p>如果只有 100 个侧墙点，且法向量均为 $(0,\pm1)$，则：</p>
+<p>$$
+H=
+\begin{bmatrix}
+0&amp;0\
+0&amp;100
+\end{bmatrix}
+$$</p>
+<p>这个对角矩阵的特征值是 0 和 100。零特征值对应 X 方向，表示该方向完全缺失约束。如果另外加入 25 个法向沿 X 的端墙点，矩阵的对角元素变为 25、100，两个平移方向都受到约束。</p>
+<blockquote>
+<p>注意：约束强度与点数、权重、几何分布和参数尺度有关。真实的六自由度优化还包括旋转，不能把这个二维示例中的特征值直接作为工程阈值。</p>
+</blockquote>
+<h2>3. 第 2 课：最小二乘与线性相关</h2>
+<h3>3.1 相反方向的残差为什么不能直接相加？</h3>
+<p>走廊上方与下方墙面的法向量分别为：</p>
+<p>$$
+\mathbf n_1=(0,-1),\qquad \mathbf n_2=(0,1)
+$$</p>
+<p>设位移误差为 $\mathbf e=(0.30,0.04)$ 米，则两个残差为：</p>
+<p>$$
+r_1=-0.04\ \mathrm{m},\qquad r_2=+0.04\ \mathrm{m}
+$$</p>
+<p>直接求和得到 0，但实际仍存在 4 厘米的横向误差。正负抵消掩盖了偏差。</p>
+<h3>3.2 最小二乘（Least Squares）</h3>
+<p>点到平面 ICP 的经典目标函数是平方残差之和：</p>
+<p>$$
+E(T)=\sum_{i=1}^{N}r_i^2
+$$</p>
+<p>代入上述例子：</p>
+<p>$$
+E=(-0.04)^2+(0.04)^2=0.0032\ \mathrm{m}^2
+$$</p>
+<p>平方消除符号的影响，并使较大误差受到更大的惩罚。优化器通过调整位姿寻找使目标函数最小的解。平方和、均方误差（MSE）和均方根误差（RMSE）不是同一个量：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>表达式</th>
+<th>单位（残差为米时）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>平方和</td>
+<td>$\sum_i r_i^2$</td>
+<td>$\mathrm{m}^2$</td>
+</tr>
+<tr>
+<td>均方误差</td>
+<td>$\frac1N\sum_i r_i^2$</td>
+<td>$\mathrm{m}^2$</td>
+</tr>
+<tr>
+<td>均方根误差</td>
+<td>$\sqrt{\frac1N\sum_i r_i^2}$</td>
+<td>$\mathrm{m}$</td>
+</tr>
+</tbody>
+</table>
+<h3>3.3 从最小二乘理解几何约束</h3>
+<p>将两个坐标方向误差写成 $(x,y)$。上述两墙的残差为 $-y$ 和 $y$，所以：</p>
+<p>$$
+E(x,y)=(-y)^2+y^2=2y^2
+$$</p>
+<p>公式中没有 $x$。因此，只改变纵向误差 $x$，代价仍然不变。算法无法根据这个目标确定纵向位置。</p>
+<p>两个法向量符号相反，却仍然描述同一条轴上的约束：</p>
+<p>$$
+\mathbf n_1=-\mathbf n_2
+$$</p>
+<p>这称为线性相关（Linear Dependence）。它们并不是两个互相独立的方向。增加更多来自平行墙面的点，可能增强已有方向的约束，却不能补足缺失方向。</p>
+<h2>4. 对机器人定位的工程启示</h2>
+<table>
+<thead>
+<tr>
+<th>概念</th>
+<th>它回答的问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>残差或匹配代价</td>
+<td>当前估计与观测有多一致？</td>
+</tr>
+<tr>
+<td>几何约束强度</td>
+<td>位姿改变时，观测对哪些方向敏感？</td>
+</tr>
+<tr>
+<td>几何退化</td>
+<td>哪些方向缺少足够的独立观测？</td>
+</tr>
+<tr>
+<td>传感器融合</td>
+<td>能否通过其他可信信息约束缺失方向？</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>不要将较低的匹配代价直接等同于位置准确。</strong> 平行墙面的匹配可能无法分辨沿墙方向的漂移。</li>
+<li>点云数量和方向的多样性应分别考虑。增加同一朝向的几何信息，不等于增加观测自由度。</li>
+<li>在退化方向上，可以考虑轮式里程计、IMU、地标等额外信息，但融合估计能够求解，并不意味着 LiDAR 自身的几何退化已消失。</li>
+<li>本笔记中的点到平面平方和是教学模型，不是实际导航项目中 VGICP fine fitness 的实现。实际分数可能涉及权重、截断、最近邻距离与裁剪；应核对具体代码及版本。</li>
+</ul>
+<p>跨学科类比：两把沿同一轴、方向相反安装的测距尺都能测出沿该轴的移动，但无法测量与该轴垂直的位移。GPS 也需要考虑卫星观测的几何分布，而不只是数量。</p>
+<h2>5. 理解题与学习记录</h2>
+<h3>第 1 课</h3>
+<ol>
+<li>法向量为 $(0,1)$、误差向量为 $(0.4,0.02)$ 米，点到平面残差是多少米？<br>
+<strong>已答对：0.02 米。</strong></li>
+<li>在等权重二维固定航向模型中，200 个侧墙点加 9 个垂直端墙点，$H=J^\mathsf TJ$ 的两个对角元素分别是多少（按 X、Y 顺序）？</li>
+<li>如果 LiDAR 的 $H$ 在 X 方向仍然退化，但加入轮式里程计先验后整体矩阵可逆，是否证明 LiDAR 本身已能观测 X 方向？（是 / 否）</li>
+</ol>
+<h3>第 2 课</h3>
+<ol>
+<li>法向量依次为 $(0,-1)$、$(0,1)$，位移误差为 $(0.35,-0.08)$ 米。两个有符号残差分别是多少米？</li>
+<li>如果两个残差分别是 $+0.15$ 和 $-0.15$ 米，它们的平方和是多少 $\mathrm{m}^2$？</li>
+<li>在这个理想走廊模型中，从两面平行墙上额外采集 1,000 个点，能否增加对 X 方向的约束？（能 / 不能）</li>
+</ol>
+<p>未作答的理解题先保留，不提前公布答案。</p>
+<h2>6. 后续学习路线</h2>
+<p>向量与投影 → 矩阵乘法 → 最小二乘 → 雅可比与 Hessian → 特征值、特征向量与零空间 → 六自由度定位可观测性 → 传感器融合。</p>
+<h2>7. 参考资料</h2>
+<ol>
+<li><a href="https://interactivetextbooks.tudelft.nl/linear-algebra/Chapter1/Inner_Product.html">TU Delft — Dot Product（点积与投影）</a></li>
+<li><a href="https://interactivetextbooks.tudelft.nl/linear-algebra/Chapter2/MatrixVectorProduct.html">TU Delft — The Matrix-Vector Product（矩阵与向量乘法）</a></li>
+<li><a href="https://interactivetextbooks.tudelft.nl/linear-algebra/Chapter2/LinearIndependence.html">TU Delft — Linear Independence（线性无关与线性相关）</a></li>
+<li><a href="https://www.open3d.org/docs/0.19.0/tutorial/pipelines/icp_registration.html#point-to-plane-icp">Open3D 0.19.0 — ICP Registration：Point-to-plane ICP</a></li>
+<li><a href="https://www.cs.cmu.edu/~kaess/pub/Zhang16icra.pdf">Zhang, Kaess &amp; Singh — On Degeneracy of Optimization-based State Estimation Problems, ICRA 2016</a></li>
+</ol>
+<blockquote>
+<p>公式使用 Markdown LaTeX 语法，Typora 中可在偏好设置启用数学公式显示。</p>
+</blockquote>
