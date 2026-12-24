@@ -2,11 +2,11 @@
 // Keep callouts as standard Markdown blockquotes in the source.
 function decorateStory(root) {
   const hints = {
-    NOTE: ['planet', '笔记'],
-    TIP: ['bolt', '提示'],
-    IMPORTANT: ['eye', '重点'],
-    WARNING: ['flame', '注意'],
-    CAUTION: ['flame', '警告'],
+    NOTE: ['compass', '笔记'],
+    TIP: ['lantern', '提示'],
+    IMPORTANT: ['cards', '重点'],
+    WARNING: ['keg', '注意'],
+    CAUTION: ['cutlass', '警告'],
   };
   for (const quote of root.querySelectorAll('blockquote')) {
     const first = quote.firstElementChild?.firstChild;
@@ -18,7 +18,7 @@ function decorateStory(root) {
     const head = document.createElement('strong');
     const img = new Image();
     img.alt = '';
-    img.src = new URL(icon + '.svg', document.querySelector('link[rel=icon]').href).href;
+    img.src = new URL('icons/' + icon + '.png', document.querySelector('link[rel=icon]').href).href;
     head.append(img, label);
     first.deleteData(0, match[0].length);
     quote.dataset.callout = type;

@@ -20,7 +20,7 @@
   margin: 18px 0;
 }
 article blockquote[data-callout] {
-  --accent: #3763bb;
+  --accent: #286475;
   border: 0;
   border-left: 4px solid var(--accent);
   padding: 15px 20px;
@@ -29,13 +29,13 @@ article blockquote[data-callout] {
   color: #242421;
 }
 article blockquote[data-callout='TIP'] {
-  --accent: #358151;
+  --accent: #196b5b;
 }
 article blockquote[data-callout='IMPORTANT'] {
-  --accent: #7448ae;
+  --accent: #906820;
 }
 article blockquote:is([data-callout='CAUTION'], [data-callout='WARNING']) {
-  --accent: #c3461d;
+  --accent: #a54027;
 }
 article blockquote[data-callout] > strong {
   display: flex;
@@ -45,7 +45,9 @@ article blockquote[data-callout] > strong {
   font-size: 0.93em;
 }
 article blockquote[data-callout] > strong img {
-  width: 23px;
+  width: 25px;
+  height:25px;
+  border:1px solid #9c753d;
   margin: 0;
 }
 article blockquote[data-callout] > p {

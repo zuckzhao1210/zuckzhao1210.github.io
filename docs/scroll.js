@@ -66,7 +66,7 @@
           },
         });
       }
-      if (document.querySelector('#avatar'))
+      if (document.querySelector('#avatar:not([src$="captain.png"])'))
         gsap.from('#avatar', {
           y: distance,
           rotation: -10,
@@ -79,7 +79,7 @@
             toggleActions: 'play none none reset',
           },
         });
-      gsap.from('.signature > *', {
+      gsap.from('.signature > span', {
         y: distance * 1.6,
         stagger: 0.12,
         ease: 'power2.out',

@@ -91,6 +91,8 @@ async function openDoc(f, fromImport = false) {
   $('#slug').readOnly = !!f.target;
   $('#existing').value = f.target || '';
   $('#issue').textContent = f.issue || '';
+  const selectedIcon = harborIcons.resolve(f.icon ?? saved(f)?.icon);
+  iconCategory(Object.hasOwn(harborIcons.items, selectedIcon) ? 'items' : 'heroes');
   if (!f.failed) renderMarkdown(f);
   renderPreview(f);
   fill();

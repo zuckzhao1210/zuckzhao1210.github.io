@@ -1,6 +1,5 @@
 const today = new Date().toLocaleDateString('sv-SE');
 const supported = /\.(?:png|jpe?g|gif|webp|avif)$/i;
-const storyIcons = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones', 'captain'];
 function splitTags(raw) {
   return (Array.isArray(raw) ? raw : String(raw || '').split(/[,，]/))
     .map((v) => String(v).trim().replace(/^#+/, '').trim())
@@ -65,7 +64,7 @@ function load(f) {
       f.slug = slugify(config.slug || f.name);
       f.date = String(config.date || today);
       f.description = typeof config.description === 'string' ? config.description : '';
-      if (storyIcons.includes(config.icon) || config.icon === '') f.icon = config.icon;
+      if (harborIcons.resolve(config.icon) || config.icon === '') f.icon = config.icon;
       if (typeof config.cover === 'string' && config.cover && f.cover === undefined) {
         const file = resolveImage(config.cover, f);
         if (file && supported.test(file.name)) f.cover = file;
@@ -153,7 +152,7 @@ function prepare(f, old) {
     description: f.description || '',
   };
   const icon = f.icon ?? old?.icon;
-  if (storyIcons.includes(icon)) post.icon = icon;
+  if (harborIcons.resolve(icon)) post.icon = icon;
   if (f.cover) {
     post.cover = 'cover.' + f.cover.name.split('.').pop().toLowerCase();
     assets.set(post.cover, f.cover);

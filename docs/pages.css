@@ -260,6 +260,7 @@ main[data-page] h1:where(:not(.markdown *)) {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  transition:transform .25s;
   padding: 0;
   box-shadow: none;
 }
@@ -439,10 +440,7 @@ main:is([data-page='notes'], [data-page='blog']) #collection {
       100% 100%,
       32px 32px;
   }
-  & .art:not(.photo) img {
-    width: 36%;
-    padding: 7%;
-  }
+
   @media (max-width: 650px) {
     & .entry {
       grid-template-columns: minmax(0, 1fr) clamp(76px, 24vw, 128px);
@@ -456,10 +454,7 @@ main:is([data-page='notes'], [data-page='blog']) #collection {
         100% 100%,
         22px 22px;
     }
-    & .art:not(.photo) img {
-      width: 58%;
-      padding: 12%;
-    }
+
     & .entry h3 + p {
       font-size: 14px;
     }

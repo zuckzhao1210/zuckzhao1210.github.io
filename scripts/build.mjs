@@ -1,4 +1,5 @@
 import { cp, copyFile, mkdir, readFile, writeFile, rm, appendFile, readdir } from 'node:fs/promises';
+import harborIcons from '../docs/icons.js';
 import { article, escape, validSlug } from './render.mjs';
 const read = (path) => readFile(path, 'utf8');
 const out = '_site';
@@ -13,7 +14,7 @@ for (const page of [...pages, 'admin/index.html']) {
   await writeFile(
     path,
     html.replace(
-      /(?:src|href)="(?:content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
+      /(?:src|href)="(?:(?:\.\.\/)?icons\.js|content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
       (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
     )
   );
@@ -37,7 +38,7 @@ for (const name of ['turndown', 'turndown-plugin-gfm', 'lucide-static']) {
     await copyFile('node_modules/' + name + '/dist/' + name + '.js', out + '/admin/vendor/' + name + '.js');
 }
 const symbols = [];
-for (const name of 'panel-left save sliders-horizontal feather notebook-pen file-up folder-open history maximize anchor undo-2 redo-2 eraser heading bold italic strikethrough list list-tree quote minus code-xml brackets image video smile link sigma table paperclip ellipsis download'.split(
+for (const name of 'panel-left save sliders-horizontal feather notebook-pen file-up folder-open history maximize undo-2 redo-2 eraser heading bold italic strikethrough list list-tree quote minus code-xml brackets image video smile link sigma table paperclip ellipsis download'.split(
   ' '
 )) {
   const svg = await read('node_modules/lucide-static/icons/' + name + '.svg');
@@ -65,9 +66,7 @@ for (const post of catalog) {
   if (!validSlug(slug)) throw Error('Invalid article ID');
   const dir = out + '/posts/' + slug;
   await mkdir(dir);
-  const icon = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones', 'captain'].includes(post.icon)
-    ? post.icon
-    : '';
+  const icon = harborIcons.resolve(post.icon);
   let cover = '';
   if (/^cover\.(?:png|webp|gif|jpe?g|avif)$/.test(post.cover)) {
     await copyFile(source + '/' + slug + '/' + post.cover, dir + '/' + post.cover);
@@ -110,7 +109,7 @@ for (const post of catalog) {
       /<main[\s\S]*?<\/main>/,
       () => `<main id="top" data-page="post" data-section="${section}"><div class="wrap page">
  <div class="page-head"><a class="mono" href="${section}.html">${section === 'blog' ? 'Blog' : 'Notes'}</a>
- ${icon ? '<img class="story-icon" src="media/' + icon + (icon === 'captain' ? '.png' : '.svg') + '" alt="">' : ''}<h1>${escape(title)}</h1>
+ ${icon ? '<img class="story-icon" src="' + harborIcons.path(icon) + '" alt="">' : ''}<h1>${escape(title)}</h1>
  ${post.description ? '<p class="story-summary">' + escape(post.description) + '</p>' : ''}
  ${cover ? '<img class="story-cover" src="' + escape(cover) + '" alt="">' : ''}</div>
  <div class="read-grid"><aside><time class="mono">${escape(date)}</time><div>${metadata}</div><nav aria-label="Contents">${rendered.toc}</nav></aside>

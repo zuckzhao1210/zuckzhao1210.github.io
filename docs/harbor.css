@@ -86,34 +86,127 @@ body main .hero.hero--split,
   }
 }
 .portrait,
-.art.captain {
-  background-color: #19544f;
+.art.emblem,
+.showcase.graph-paper {
+  background-color: #10383b;
+  background-image:
+    linear-gradient(90deg, #77b6a51a 1px, transparent 1px), linear-gradient(#77b6a51a 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 .portrait img[src$='captain.png'] {
   width: 64%;
   border: 2px solid var(--brass);
 }
-.art img[src$='captain.png'] {
+.art.emblem {
+  container-type: inline-size;
+  border: 1px solid #224548;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 5px #0f3234,
+    inset 0 0 0 6px #b58b5066;
+}
+.art.emblem:before,
+.art.emblem:after {
+  content: '';
+  position: absolute;
+  inset: 50% auto auto 12%;
+  width: 7px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(45deg);
+  background: #d7ad64;
+  box-shadow:
+    0 0 0 3px #153d3f,
+    0 0 0 4px #a8844c;
+}
+.art.emblem:after {
+  left: 88%;
+}
+.art.emblem img {
+  grid-area: 1/1;
+  position: relative;
+  width: 44%;
+  height: auto;
+  max-width: 210px;
   padding: 0;
+  background: #08292c;
   border: 2px solid var(--brass);
+  box-shadow:
+    0 0 0 3px #09292b,
+    0 5px 0 3px #091f21ab;
+  transition: none;
+  transform: none;
 }
-.art.planet {
-  background-color: #3e7680;
+.art.emblem .crest {
+  z-index: 1;
 }
-.art.bolt {
-  background-color: #bf5a38;
+.art.emblem.spread .crest {
+  width: 35%;
 }
-.art.flame {
-  background-color: #4f9483;
+.art.emblem.spread .flank {
+  width: 27%;
+  border-color: #b99557;
+  rotate: -13deg;
+  translate: -90% 9%;
 }
-.art.flower {
-  background-color: #ab6356;
+.art.emblem.spread img.flank:last-child {
+  rotate: 13deg;
+  translate: 90% 9%;
 }
-.art.eye {
-  background-color: #d6a957;
+.art.emblem.spread:before,
+.art.emblem.spread:after {
+  display: none;
 }
-.art.phones {
-  background-color: #605465;
+.harbor-badge,
+.story-icon {
+  vertical-align: middle;
+  border: 1px solid #a47737;
+  background: #0e3436;
+  object-fit: cover;
+}
+.harbor-badge {
+  display: inline-block;
+}
+.flyout a .harbor-badge {
+  width: 26px;
+  height: 26px;
+}
+.page-head h1 .harbor-badge {
+  width: 1em;
+  height: 1em;
+  margin: 0 0.4em 0.15em 0;
+}
+.row .mono .harbor-badge {
+  width: 25px;
+  height: 25px;
+  margin-right: 12px;
+}
+.tabs button .harbor-badge {
+  margin-right: 12px;
+}
+.tabs button .mono {
+  margin-left: auto;
+}
+@media (max-width: 650px) {
+  .tabs button {
+    padding-inline: 10px;
+    font-size: 17px;
+  }
+  .tabs button .harbor-badge {
+    width: 21px;
+    height: 21px;
+    margin-right: 6px;
+  }
+}
+@container (max-width:150px) {
+  .art.emblem img.crest,
+  .art.emblem.spread img.crest {
+    width: 72%;
+    border-width: 1px;
+  }
+  .art.emblem .flank {
+    display: none;
+  }
 }
 .signature img {
   width: clamp(52px, 10vw, 170px);

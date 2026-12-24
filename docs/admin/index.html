@@ -24,6 +24,7 @@
     <script defer src="vendor/turndown-plugin-gfm.js"></script>
     <script defer src="login.js"></script>
     <script defer src="github.js"></script>
+    <script defer src="../icons.js"></script>
     <script defer src="markdown.js"></script>
     <script defer src="../story.js"></script>
     <script defer src="drafts.js"></script>
@@ -113,7 +114,7 @@
         </footer>
       </section>
       <aside id="meta" aria-label="发布设置">
-        <h2 data-icon="anchor">发布设置</h2>
+        <h2><img src="../media/icons/anchor.png" width="24" height="24" alt="" />发布设置</h2>
         <label
           >发布到<select id="section">
             <option value="notes">Notes · 笔记</option>
@@ -127,7 +128,11 @@
           </button>
           <input type="file" id="coverFile" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" hidden />
           <div id="bodyCovers" aria-label="正文配图"></div>
-          <div class="field-title">文章图标</div>
+          <div class="field-title">文章图标<span id="iconName"></span></div>
+          <div id="iconTabs" role="group" aria-label="图标分类">
+            <button data-category="heroes" aria-pressed="true">英雄</button
+            ><button data-category="items" aria-pressed="false">道具</button>
+          </div>
           <div id="iconChoices" role="group" aria-label="文章图标"></div>
         </div>
         <label>摘要<textarea id="description" rows="3" placeholder="自动摘取正文"></textarea></label>

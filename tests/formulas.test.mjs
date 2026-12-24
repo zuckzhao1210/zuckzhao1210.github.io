@@ -1,4 +1,5 @@
 import test from 'node:test';
+import harborIcons from '../docs/icons.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -9,7 +10,7 @@ import { article } from '../scripts/render.mjs';
 const editor = await readFile(new URL('../docs/admin/markdown.js', import.meta.url), 'utf8');
 
 async function publish(source) {
-  const context = vm.createContext({ window: { markdownit, mdItPluginTex }, session: 1 });
+  const context = vm.createContext({ harborIcons, window: { markdownit, mdItPluginTex }, session: 1 });
   vm.runInContext(editor, context);
   const draft = { file: { text: async () => source }, name: 'test' };
   await context.load(draft);

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import harborIcons from '../docs/icons.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -11,6 +12,7 @@ const editor = await readFile(new URL('../docs/admin/markdown.js', import.meta.u
 async function importNote(yaml) {
   const box = { content: { querySelectorAll: () => [] } };
   const ctx = vm.createContext({
+    harborIcons,
     session: 1,
     window: { markdownit, mdItPluginTex },
     jsyaml,
@@ -54,4 +56,23 @@ test('Updates inherit the existing cover and support a different article icon', 
   assert.equal(post.icon, 'flame');
   assert.equal(post.cover, 'cover.webp');
   assert.equal(prepare().cover, undefined);
+});
+
+test('Every selectable harbor icon survives publication and resolves locally', async () => {
+  for (const id of Object.keys(harborIcons.names)) {
+    const prepare = await importNote('icon: ' + id);
+    const published = prepare();
+    assert.equal(published.icon, id);
+    const file = await readFile(new URL('../docs/' + harborIcons.path(published.icon), import.meta.url));
+    assert.equal(file.toString('ascii', 1, 4), 'PNG');
+  }
+});
+test('Older icon IDs still render and untrusted values cannot become paths', async () => {
+  assert.equal(harborIcons.path('bolt'), harborIcons.path('cutlass'));
+  assert.equal(harborIcons.path('planet'), harborIcons.path('compass'));
+  for (const name of ['../other', 'constructor', '__proto__', 'toString', '']) {
+    assert.equal(harborIcons.path(name), '');
+    const prepare = await importNote('icon: "' + name + '"');
+    assert.equal(prepare().icon, undefined);
+  }
 });

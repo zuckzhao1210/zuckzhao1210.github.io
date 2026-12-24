@@ -1,7 +1,6 @@
 'use strict';
 
 const bodyInput = $('#draftBody');
-const iconNames = ['星球', '闪电', '火焰', '花朵', '眼睛', '耳机', '船长'];
 
 function showImage(img, source) {
   if (img.mediaSource === source) return;
@@ -16,26 +15,31 @@ function coverSource(file, previous) {
   return previous?.cover ? urlFor(previous) + previous.cover : null;
 }
 function renderMedia(f, previous) {
-  const icon = f.icon ?? previous?.icon;
+  const icon = harborIcons.resolve(f.icon ?? previous?.icon);
   const cover = coverSource(f.cover, previous);
-  showImage(
-    $('#previewIcon'),
-    storyIcons.includes(icon) ? '../media/' + icon + (icon === 'captain' ? '.png' : '.svg') : null
-  );
+  showImage($('#previewIcon'), icon ? '../' + harborIcons.path(icon) : null);
+  $('#iconName').textContent = harborIcons.names[icon] || '';
   showImage($('#previewCover'), cover);
   showImage($('#coverThumb'), cover);
   $('#pickCover span').textContent = cover ? '更换封面' : '＋ 选择封面';
   $('#clearCover').hidden = !cover;
-  for (const b of $('#iconChoices').children) b.setAttribute('aria-pressed', b.dataset.icon === icon);
+  for (const b of $('#iconChoices').children) b.setAttribute('aria-pressed', b.dataset.key === icon);
   $('#summary').hidden = !f.description;
   $('#summary').textContent = f.description || '';
 }
-for (const [i, icon] of storyIcons.entries()) {
+function iconCategory(category) {
+  for (const tab of $('#iconTabs').children)
+    tab.setAttribute('aria-pressed', tab.dataset.category === category);
+  for (const button of $('#iconChoices').children)
+    button.hidden = !Object.hasOwn(harborIcons[category], button.dataset.key);
+}
+for (const tab of $('#iconTabs').children) tab.onclick = () => iconCategory(tab.dataset.category);
+for (const [icon, label] of Object.entries(harborIcons.names)) {
   const b = node('button', '');
-  b.dataset.icon = icon;
-  b.setAttribute('aria-label', iconNames[i]);
+  b.dataset.key = icon;
+  b.setAttribute('aria-label', label);
   const img = new Image();
-  img.src = '../media/' + icon + (icon === 'captain' ? '.png' : '.svg');
+  img.src = '../' + harborIcons.path(icon);
   img.alt = '';
   b.append(img);
   b.onclick = () => {
@@ -45,6 +49,7 @@ for (const [i, icon] of storyIcons.entries()) {
   };
   $('#iconChoices').append(b);
 }
+iconCategory('heroes');
 function pickImage(button, input, onSelect) {
   $(button).onclick = () => $(input).click();
   $(input).onchange = (e) => {

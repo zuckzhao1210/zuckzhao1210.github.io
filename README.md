@@ -34,7 +34,7 @@
 title: 记录一次性能优化
 slug: profiling-python
 topic: 性能优化
-icon: bolt
+icon: cutlass
 cover: images/profile.png
 tags: [Python, 性能分析]
 date: 2026-01-01
@@ -46,7 +46,12 @@ description: 比较两次采样的耗时
 ![结果](images/profile.png)
 ```
 
-可选图标包括 `planet`、`bolt`、`flame`、`flower`、`eye` 和 `phones`。
+文章图标在发布设置中分为“英雄”和“道具”，也可将下列名称写入 Markdown 的 `icon` 属性。
+
+- 英雄包括 `captain`（普朗克）、`twisted-fate`（崔斯特）、`miss-fortune`、`graves`、`pyke`、`nautilus`、`illaoi`、`fizz`、`tahm-kench`。
+- 道具包括 `cutlass`（比尔吉沃特弯刀）、`cards`、`keg`、`anchor`、`compass`、`pistol`、`lantern`、`ship`。
+- 旧名称 `planet`、`bolt`、`flame`、`flower`、`eye`、`phones` 分别显示为罗盘、弯刀、火药桶、纸牌、提灯和船锚，保留原稿中的名称。
+- 新绘制的像素图案参考了 [比尔吉沃特](https://universe.leagueoflegends.com/en_US/region/bilgewater/)、[普朗克](https://www.leagueoflegends.com/en-us/champions/gangplank/)、[崔斯特](https://www.leagueoflegends.com/en-us/champions/twistedfate/) 和 [弯刀](https://wiki.leagueoflegends.com/en-us/Bilgewater_Cutlass)。这是非官方个人项目。
 
 ## 主题与标签
 
@@ -67,7 +72,7 @@ description: 比较两次采样的耗时
 
 ## 维护与恢复
 
-- [docs/content.js](docs/content.js) 保留个人资料、项目与原有手工笔记。`name` 替换 Portfolio，`headline` 与 `intro` 是首页标题及简介，`bio` 与 `avatar` 对应个人介绍和头像，`links` 为公开联系方式。项目使用 `title`、`slug`、`tags`、`description`、`date`、`icon`、`url` 和 `body`。像素图标可选 planet、bolt、flame、flower、eye、phones。
+- [docs/content.js](docs/content.js) 保留个人资料、项目与原有手工笔记。`name` 替换 Portfolio，`headline` 与 `intro` 是首页标题及简介，`bio` 与 `avatar` 对应个人介绍和头像，`links` 为公开联系方式。项目使用 `title`、`slug`、`tags`、`description`、`date`、`icon`、`url` 和 `body`。图标名称与上面的文章图标相同。
 - `docs/admin` 包含静态管理页。`published/index.json` 保存发布目录，`published/<slug>/` 保存对应正文和图片。写入使用 GitHub Git Data API 一次提交，非强制更新 main。提示远端已变化时重新连接并核对版本。后台发布后，本地仓库修改前先同步远端。
 - [Pages 工作流](.github/workflows/pages.yml) 使用 GitHub Actions 从 main 构建并部署 `_site`。构建时生成文章静态页面、导航及搜索数据。若部署失败，请在 Actions 中检查日志，可重新运行工作流或恢复对应提交。`_site` 是可重新生成的输出，不要在其中维护原稿。
 - 本地开发使用 Node 24，先运行 `npm ci --ignore-scripts`、`npm test`、`npm run build`，再用 `node preview.mjs` 打开 [本地预览](http://127.0.0.1:4180/)。改动后重新构建再刷新。页面使用本地字体和 [GSAP](https://gsap.com/standard-license/)，保留了相应许可。

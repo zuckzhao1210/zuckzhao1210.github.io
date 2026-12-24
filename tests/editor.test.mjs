@@ -1,4 +1,5 @@
 import test from 'node:test';
+import harborIcons from '../docs/icons.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
@@ -8,7 +9,7 @@ import * as mdItPluginTex from '@mdit/plugin-tex';
 import { article } from '../scripts/render.mjs';
 
 const editor = await readFile(new URL('../docs/admin/markdown.js', import.meta.url), 'utf8');
-const ctx = vm.createContext({ window: { markdownit, markdownitFootnote, mdItPluginTex } });
+const ctx = vm.createContext({ harborIcons, window: { markdownit, markdownitFootnote, mdItPluginTex } });
 vm.runInContext(editor, ctx);
 
 test('Editing refreshes article HTML, math and footnote navigation without mutating code', () => {

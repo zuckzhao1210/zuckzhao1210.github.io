@@ -412,36 +412,6 @@ h2 {
   height: auto;
   min-height: 210px;
 }
-.planet {
-  background-color: #5384fb;
-}
-.bolt {
-  background-color: #ff733b;
-}
-.flame {
-  background-color: #a4dd47;
-}
-.flower {
-  background-color: #f086c7;
-}
-.eye {
-  background-color: #f9ba50;
-}
-.phones {
-  background-color: #ab91ef;
-}
-.art img {
-  width: 45%;
-  aspect-ratio: 1;
-  object-fit: contain;
-  background: #fffde7;
-  padding: 10%;
-  box-shadow: 0 6px 0 #0002;
-  transition: transform 0.25s;
-}
-a.entry:hover img {
-  transform: translateY(-6px);
-}
 #about {
   color: var(--paper);
   background: #1a1a24;
