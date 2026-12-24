@@ -16,5 +16,9 @@
     "sanitize-html": "^2.19.0",
     "turndown": "7.2.5",
     "turndown-plugin-gfm": "1.0.2"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "6.2.9",
+    "jsdom": "31.3.0"
   }
 }

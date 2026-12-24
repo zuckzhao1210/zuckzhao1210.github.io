@@ -1,5 +1,4 @@
 'use strict';
-// Only a manual save persists the current manuscript and the files it uses.
 const drafts = (() => {
   function transaction(mode, action) {
     return new Promise((resolve, reject) => {
@@ -9,42 +8,98 @@ const drafts = (() => {
       open.onsuccess = () => {
         const db = open.result;
         const tx = db.transaction('posts', mode);
-        const request = action(tx.objectStore('posts'));
+        const result = action(tx.objectStore('posts'));
         tx.oncomplete = () => {
           db.close();
-          resolve(request.result);
+          resolve(result());
         };
         tx.onabort = () => {
           db.close();
-          reject(tx.error);
+          reject(tx.error || Error('草稿操作未完成'));
         };
       };
     });
   }
-  async function save(entry) {
+  // Read and change a version in the same transaction, including its attachments.
+  function change(id, transform) {
+    return transaction('readwrite', (store) => {
+      const request = store.get(id);
+      let applied = false;
+      request.onsuccess = () => {
+        const next = transform(request.result);
+        if (next === undefined) return;
+        if (next === null) store.delete(id);
+        else store.put(next);
+        applied = true;
+      };
+      return () => applied;
+    }).then((ok) => {
+      if (!ok) throw Error('草稿状态已改变，请重新打开文稿管理。');
+    });
+  }
+  async function save(entry, trash = false) {
     await load(entry);
     if (!entry.loaded) throw Error(entry.issue);
     const attachments = new Map(entry.assets.filter((a) => a.file).map((a) => [a.raw, a.file]));
-    const { file, name, path, cover, title, draftId: id } = entry;
-    await transaction('readwrite', (store) => {
-      const prior = store.get(id);
-      prior.onsuccess = () => {
-        const old = prior.result;
-        const history = old
-          ? [{ entry: old.entry, updated: old.updated }, ...(old.history || [])].slice(0, 5)
-          : [];
-        store.put({
-          id,
-          title,
-          updated: Date.now(),
-          history,
-          entry: { file, name, path, cover, attachments, draftId: id },
-        });
+    const { file, name, path, cover, title, draftId: id, section, slug, tags, topic } = entry;
+    await change(id, (old) => {
+      if (old?.deletedAt) return;
+      const history = old
+        ? [{ entry: old.entry, updated: old.updated }, ...(old.history || [])].slice(0, 5)
+        : [];
+      const now = Date.now();
+      return {
+        id,
+        title,
+        section,
+        slug,
+        tags,
+        topic,
+        updated: now,
+        deletedAt: trash ? now : null,
+        history,
+        entry: { file, name, path, cover, attachments, draftId: id },
       };
-      return prior;
     });
   }
-  const list = () => transaction('readonly', (store) => store.getAll());
-  const remove = (id) => transaction('readwrite', (store) => store.delete(id));
-  return { save, list, remove };
+  const get = (id) =>
+    transaction('readonly', (store) => {
+      const request = store.get(id);
+      return () => request.result;
+    });
+  // Keep the list lightweight. Older records only have a Markdown file for metadata.
+  async function list() {
+    const legacy = [];
+    const rows = await transaction('readonly', (store) => {
+      const items = [];
+      const cursor = store.openCursor();
+      cursor.onsuccess = () => {
+        const c = cursor.result;
+        if (!c) return;
+        const { entry, history, ...row } = c.value;
+        if (!row.section) legacy.push([row, entry.file]);
+        row.versions = history?.length || 0;
+        items.push(row);
+        c.continue();
+      };
+      return () => items;
+    });
+    for (const [row, file] of legacy) {
+      try {
+        const header = (await file.slice(0, 65536).text()).match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        if (!header) continue;
+        const { section, topic, tags, slug } = jsyaml.load(header[1], { schema: jsyaml.JSON_SCHEMA });
+        Object.assign(row, { section, topic, tags, slug });
+      } catch {
+        row.issue = '旧草稿属性无法读取';
+      }
+    }
+    return rows;
+  }
+  const trash = (id) =>
+    change(id, (row) => (row && !row.deletedAt ? { ...row, deletedAt: Date.now() } : undefined));
+  const restore = (id) =>
+    change(id, (row) => (row?.deletedAt ? { ...row, deletedAt: null, updated: Date.now() } : undefined));
+  const purge = (id) => change(id, (row) => (row?.deletedAt ? null : undefined));
+  return { get, save, list, trash, restore, purge };
 })();

@@ -361,7 +361,7 @@ const tools = [
         ['本地文件夹', () => $('#folder').click()],
       ]),
   ],
-  ['history', '备份', () => $('#drafts').click()],
+  ['history', '备份', () => openManager('draft')],
   ['strikethrough', '删除线', () => wrap('~~', '删除线')],
   ['code-xml', '行内代码', () => wrap('`', '代码')],
   ['quote', '提示块', () => wrap('> [!TIP]\n> ', '提示内容', '', true)],
@@ -399,7 +399,7 @@ function fit() {
 new ResizeObserver(fit).observe(bar);
 fit();
 document.addEventListener('keydown', (e) => {
-  if (e.isComposing || $('dialog[open]') || busy) return;
+  if (!GitHub.connected || e.isComposing || $('dialog[open]') || busy) return;
   if (e.ctrlKey || e.metaKey) {
     const key = e.key.toLowerCase();
     const action =
@@ -431,4 +431,8 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
-compose(new URLSearchParams(location.search).get('write') === 'notes' ? 'notes' : 'blog');
+function enterStudio(posts) {
+  setCatalog(posts);
+  if (!active) compose(new URLSearchParams(location.search).get('write') === 'notes' ? 'notes' : 'blog');
+  else refresh();
+}

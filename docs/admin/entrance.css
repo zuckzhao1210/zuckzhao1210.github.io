@@ -1,0 +1,115 @@
+#workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+#entrance {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex: 1;
+  overflow: auto;
+  align-items: safe center;
+  padding: 86px clamp(22px, 9vw, 168px);
+  background: #09282b;
+  color: #fff4d9;
+}
+#entrance:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #061f23 0%, #08272bee 23%, #09262aa6 42%, #09262a00 72%),
+    url('../media/harbor.webp') 63% center/cover no-repeat;
+}
+.home-link {
+  position: absolute;
+  top: clamp(16px, 5vh, 48px);
+  left: clamp(22px, 9vw, 168px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffefce;
+  text-decoration: none;
+  min-height: 44px;
+}
+.home-link span {
+  font-size: 21px;
+}
+.home-link:hover {
+  color: #ffcb78;
+}
+.login-panel {
+  width: min(360px, 100%);
+  padding-block: 15px;
+}
+.login-panel img {
+  display: block;
+  border: 2px solid #e6ad58;
+  box-shadow:
+    0 0 0 4px #0e292c,
+    0 0 0 5px #ad824c;
+}
+.login-panel h1 {
+  font-size: clamp(36px, 4vw, 60px);
+  letter-spacing: 0.03em;
+  line-height: 1.26;
+  margin: 30px 0 36px;
+  font-weight: 800;
+}
+.login-panel h1 span {
+  display: block;
+  color: #ffca76;
+}
+#signIn {
+  color: #102d32;
+  background: #f2b861;
+  gap: 12px;
+  min-height: 52px;
+  font-weight: 750;
+  font-size: 16px;
+  width: min(100%, 274px);
+  border: 1px solid #ffdc94;
+  box-shadow: 0 4px #91652e;
+}
+#signIn:hover {
+  background: #ffcf80;
+}
+#signIn svg {
+  fill: currentColor;
+  stroke: none;
+  width: 22px;
+  height: 22px;
+}
+#signInStatus {
+  margin: 18px 0 0;
+  min-height: 24px;
+  color: #ffedc8;
+}
+#signInStatus a {
+  color: #f4bd6f;
+}
+@media (max-width: 700px) {
+  #entrance {
+    align-items: safe end;
+    padding-bottom: 5vh;
+  }
+  #entrance:before {
+    background:
+      linear-gradient(0deg, #061f23 4%, #061f23ed 24%, #061f2355 75%),
+      url('../media/harbor.webp') 66% center/cover;
+  }
+  .login-panel h1 {
+    margin: 24px 0;
+  }
+  .login-panel img {
+    width: 62px;
+    height: 62px;
+  }
+  .home-link {
+    background: #08272be6;
+    padding-inline: 12px;
+  }
+}

@@ -16,6 +16,7 @@ async function authorize(signal) {
   try {
     const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     const challenge = base64url(new Uint8Array(hash));
+    signal.throwIfAborted();
     const code = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(Error('登录超时，请重试。')), 600000);
       signal.addEventListener(

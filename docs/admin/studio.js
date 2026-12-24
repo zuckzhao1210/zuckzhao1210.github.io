@@ -11,6 +11,7 @@ const node = (tag, text, cls = '') => {
 let library = [],
   active,
   mode = 'all',
+  openPage = 1,
   urls = [],
   previewTimer;
 function panels(which, show) {
@@ -30,7 +31,7 @@ $('#editor').addEventListener('click', (e) => {
   if (mobile.matches && !e.target.closest('#meta')) layout();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && mobile.matches && !$('dialog[open]')) layout();
+  if (GitHub.connected && e.key === 'Escape' && mobile.matches && !$('dialog[open]')) layout();
 });
 layout();
 function showTopics() {
@@ -89,7 +90,6 @@ async function openDoc(f, fromImport = false) {
   $('#topic').value = topicFor(f, saved(f));
   showTopics();
   $('#slug').readOnly = !!f.target;
-  $('#existing').value = f.target || '';
   $('#issue').textContent = f.issue || '';
   const selectedIcon = harborIcons.resolve(f.icon ?? saved(f)?.icon);
   iconCategory(Object.hasOwn(harborIcons.items, selectedIcon) ? 'items' : 'heroes');
@@ -167,7 +167,6 @@ function renderPreview(f) {
 }
 let catalog = new Map(),
   busy = false,
-  loginAttempt = null,
   watch = 0;
 const dialog = $('#review');
 const urlFor = (post) => '../posts/' + encodeURIComponent(post.slug) + '/';
@@ -191,17 +190,10 @@ $('#status').onclick = (e) => {
 function setCatalog(posts) {
   catalog = new Map(posts.map((p) => [p.slug, p]));
   showTopics();
-  $('#existing').replaceChildren(
-    new Option('按文章 ID 匹配', ''),
-    ...posts.map((p) => new Option(p.title + ' · ' + p.slug, p.slug))
-  );
   if (active?.target && !catalog.has(active.target)) {
     active.target = '';
     $('#slug').readOnly = false;
   }
-  $('#existing').value = active?.target || '';
-  $('#account').textContent = GitHub.connected ? '退出登录' : loginAttempt ? '取消登录' : 'GitHub 登录';
-  $('#account').classList.toggle('active', GitHub.connected);
   if (active?.loaded) fill();
   else updateList();
 }
@@ -214,67 +206,62 @@ function updateList() {
   $('#select').setAttribute('aria-pressed', !!active?.checked);
   $('#select').textContent = active?.checked ? '取消勾选' : '勾选本文';
   const current = saved(active);
+  $('#pickTarget').textContent = active?.target && current ? '更新 · ' + current.title : '选择要更新的文章';
+  $('#clearTarget').hidden = !active?.target;
+  $('#trashCurrent').hidden = !active || isBlank(active);
+  $('#filters [data-state="all"]').textContent = '编辑中 ' + library.filter((f) => !isBlank(f)).length;
+  $('#filters [data-state="selected"]').textContent = '已选 ' + selected.length;
   $('#withdraw').hidden = $('#online').hidden = !current;
   if (current) $('#online').href = urlFor(current);
   for (const b of document.querySelectorAll('#filters button'))
     b.setAttribute('aria-pressed', b.dataset.state === mode);
-  if (mode !== 'live')
-    for (const f of library) {
-      const old = saved(f);
-      if ((mode === 'selected' && !f.checked) || (mode === 'draft' && old)) continue;
-      if (![f.path, f.title, topicFor(f, old), f.tags].join(' ').toLowerCase().includes(q)) continue;
-      const line = node('div', '', 'file');
-      const choose = node('input', '');
-      choose.type = 'checkbox';
-      choose.checked = f.checked;
-      const checkLabel = node('label', '勾选');
-      checkLabel.append(choose);
-      choose.setAttribute('aria-label', '选择 ' + (f.title || f.defaultTitle || f.path));
-      choose.onchange = () => {
-        f.checked = choose.checked;
-        updateList();
-      };
-      const button = node('button', '');
-      if (active === f) button.setAttribute('aria-current', 'true');
-      button.append(node('strong', f.title || f.defaultTitle || f.name));
-      const info = node('small', '');
-      info.textContent = [
-        sectionFor(f, old) === 'blog' ? 'Blog' : 'Notes',
-        topicFor(f, old),
-        old ? '更新' : '草稿',
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      button.append(info);
-      button.onclick = () => openDoc(f);
-      line.append(checkLabel, button);
-      $('#list').append(line);
-    }
-  if (mode === 'live' || mode === 'all')
-    for (const post of catalog.values()) {
-      if (![post.title, post.slug, post.topic, ...post.tags].join(' ').toLowerCase().includes(q)) continue;
-      if (mode === 'all' && library.some((f) => saved(f) === post)) continue;
-      const row = node('div', '', 'file remote');
-      const link = node('a', '');
-      link.href = urlFor(post);
-      link.target = '_blank';
-      link.rel = 'noopener';
-      link.append(
-        node('strong', post.title),
-        node(
-          'small',
-          [post.date, post.section === 'blog' ? 'Blog' : 'Notes', post.topic, '已发布']
-            .filter(Boolean)
-            .join(' · ')
-        )
-      );
-      const button = node('button', '编辑', 'remote-edit');
-      button.onclick = () => editPublished(post);
-      row.append(link, button);
-      $('#list').append(row);
-    }
-  if (!$('#list').childElementCount)
-    $('#list').append(node('p', mode === 'live' ? '暂无已发布文章' : '暂无文稿'));
+  const matches = library.filter(
+    (f) =>
+      !isBlank(f) &&
+      (mode !== 'selected' || f.checked) &&
+      [f.path, f.title, topicFor(f, saved(f)), f.tags].join(' ').toLowerCase().includes(q)
+  );
+  openPage = paginate($('#openPager'), matches.length, openPage, 6, (p) => {
+    openPage = p;
+    updateList();
+  });
+  for (const f of matches.slice((openPage - 1) * 6, openPage * 6)) {
+    const row = node('div', '', 'file');
+    const choose = node('input', '');
+    choose.type = 'checkbox';
+    choose.checked = f.checked;
+    choose.setAttribute('aria-label', '选择 ' + titleOf(f));
+    choose.onchange = () => {
+      f.checked = choose.checked;
+      updateList();
+    };
+    const button = node('button', '');
+    if (active === f) button.setAttribute('aria-current', 'true');
+    const old = saved(f);
+    button.append(
+      node('strong', titleOf(f)),
+      node(
+        'small',
+        [
+          sectionFor(f, old) === 'blog' ? '博客' : '笔记',
+          topicFor(f, old),
+          f.dirty ? '未保存' : old ? '已发布' : f.draftId ? '已保存' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      )
+    );
+    button.onclick = () => openDoc(f);
+    const close = node('button', '×', 'close-file');
+    close.setAttribute('aria-label', '关闭 ' + titleOf(f));
+    close.onclick = () => closeDocument(f);
+    row.append(choose, button, close);
+    $('#list').append(row);
+  }
+  if (!matches.length)
+    $('#list').append(
+      node('p', q ? '没有匹配的文稿' : mode === 'selected' ? '尚未勾选文稿' : '没有打开的文稿')
+    );
 }
 function chooseFiles(files) {
   const allowed = files.filter((f) => !/(^|\/)\.(?:git|obsidian|trash)\//i.test(pathOf(f)));
@@ -312,13 +299,13 @@ for (const [btn, input] of [
 }
 window.ondragover = (e) => {
   e.preventDefault();
-  $('#editor').classList.add('over');
+  if (GitHub.connected) $('#editor').classList.add('over');
 };
 window.ondragleave = () => $('#editor').classList.remove('over');
 window.ondrop = (e) => {
   e.preventDefault();
   $('#editor').classList.remove('over');
-  if (busy || $('dialog[open]')) return;
+  if (!GitHub.connected || busy || $('dialog[open]')) return;
   const files = [...e.dataTransfer.files];
   if (!files.length) return;
   if (files.some((f) => /\.(md|markdown)$/i.test(f.name))) chooseFiles(files);
@@ -332,72 +319,42 @@ for (const k of ['title', 'topic', 'tags', 'slug', 'section', 'description'])
       active.defaultTitle = active.section === 'blog' ? '未命名博客' : '未命名笔记';
     fill();
   };
-$('#existing').onchange = (e) => {
+$('#pickTarget').onclick = () => openManager('live', true);
+$('#clearTarget').onclick = () => setTarget('');
+function setTarget(slug) {
   changed();
   if (!active.target) active.original = active.slug;
-  active.target = e.target.value;
-  active.slug = active.target || active.original;
+  active.target = slug;
+  active.slug = active.target || active.original || active.slug;
   $('#slug').value = active.slug;
   $('#slug').readOnly = !!active.target;
   fill();
+}
+$('#find').oninput = () => {
+  openPage = 1;
+  updateList();
 };
-$('#find').oninput = updateList;
 for (const b of document.querySelectorAll('#filters button'))
   b.onclick = () => {
     mode = b.dataset.state;
+    openPage = 1;
     updateList();
   };
 $('#select').onclick = () => {
   active.checked = !active.checked;
   updateList();
 };
-async function login(callback) {
-  if (loginAttempt) return;
-  const attempt = new AbortController();
-  loginAttempt = attempt;
-  $('#account').textContent = '取消登录';
-  message('正在等待 GitHub 授权…');
-  try {
-    const candidate = await authorize(attempt.signal);
-    if (attempt.signal.aborted) return;
-    const result = await GitHub.connect(candidate);
-    if (attempt.signal.aborted) {
-      GitHub.disconnect();
-      return;
-    }
-    setCatalog(result.posts);
-    message('已登录 · zuckzhao1210');
-    callback?.();
-  } catch (err) {
-    if (attempt.signal.aborted) message('已取消登录。');
-    else message(err.message, err.link, err.label);
-  } finally {
-    loginAttempt = null;
-    $('#account').textContent = GitHub.connected ? '退出登录' : 'GitHub 登录';
-  }
-}
 $('#account').onclick = () => {
-  if (loginAttempt) {
-    loginAttempt.abort();
-    return;
-  }
-  if (!GitHub.connected) return login(null);
-  GitHub.disconnect();
-  setCatalog([...catalog.values()]);
-  message('已退出登录。');
+  if (library.some((f) => f.dirty) && !confirm('退出后未保存的修改将丢失。确认退出登录？')) return;
+  for (const f of library) f.dirty = false;
+  studioSession.lock();
+  location.reload();
 };
 async function live() {
   const r = await fetch('../posts/index.json?v=' + Date.now(), { cache: 'no-store' });
   if (!r.ok) throw Error('无法读取线上目录。');
   return r.json();
 }
-live()
-  .then((data) => {
-    if (!GitHub.connected) setCatalog(data.posts);
-  })
-  .catch((e) => {
-    if (!GitHub.connected) message(e.message);
-  });
 async function monitor(head) {
   const id = ++watch;
   for (let i = 0; i < 48; i++) {
@@ -431,20 +388,34 @@ async function submit(entries, remove, batch) {
   $('header').inert = true;
   message('正在提交…');
   try {
+    let backup = '';
+    if (remove) {
+      try {
+        const copy = await publishedEntry(entries[0].post, true);
+        await drafts.save(copy);
+        backup = ' · 已备份到草稿箱';
+      } catch (err) {
+        if (!confirm('未能备份已发布内容：' + err.message + '。仍要撤回线上文章吗？')) {
+          message('已取消撤回');
+          return;
+        }
+      }
+    }
     const result = await GitHub.publish(entries, remove, message);
     if (!remove) for (const f of batch) f.dirty = false;
     if (!active?.dirty) $('#draftStatus').textContent = '';
     for (const f of library) f.checked = false;
-    mode = remove ? 'all' : 'live';
+    mode = 'all';
+    openPage = 1;
     $('#find').value = '';
     setCatalog(result.posts);
-    message('已提交 · ' + result.head.slice(0, 7) + ' · 部署中', jobs);
+    message('已提交 · ' + result.head.slice(0, 7) + ' · 部署中' + backup, jobs);
     monitor(result.head);
   } catch (err) {
     message('未确认提交 · ' + err.message);
   } finally {
     busy = false;
-    if (!GitHub.connected) setCatalog([...catalog.values()]);
+    if (!GitHub.connected) studioSession.lock('登录已过期，请重新登录。');
     $('#space').inert = false;
     $('header').inert = false;
     updateList();
@@ -453,7 +424,7 @@ async function submit(entries, remove, batch) {
 let reviewId = 0;
 async function review(removeId = '') {
   if (busy) return;
-  if (!GitHub.connected) return login(() => review(removeId));
+  if (!GitHub.connected) return studioSession.lock('登录已过期，请重新登录。');
   const id = ++reviewId;
   const batch = library.filter((f) => f.checked);
   if (!batch.length && !removeId) batch.push(active);
@@ -489,6 +460,7 @@ async function review(removeId = '') {
           (post.section === 'blog' ? 'Blog' : 'Notes') + ' · /posts/' + post.slug + '/ · ' + post.date
         )
       );
+      if (removeId) item.append(node('small', '撤回前将备份到本机草稿箱，确认后从线上移除。'));
       if (old && !removeId) item.append(node('small', '将替换《' + old.title + '》', 'error'));
       if (!removeId) {
         item.append(
@@ -537,4 +509,3 @@ async function review(removeId = '') {
 }
 $('#publish').onclick = () => review();
 $('#withdraw').onclick = () => review(saved(active).slug);
-updateList();

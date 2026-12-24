@@ -292,7 +292,7 @@ aside > * {
   background: #dfeee9;
   box-shadow: inset 3px 0 var(--sea);
 }
-.file button:not(.remote-edit),
+.file button:not(.close-file),
 .file a {
   font-size: 13px;
   flex: 1;
@@ -317,11 +317,7 @@ small {
   font-weight: 400;
   margin-top: 3px;
 }
-.remote-edit {
-  font-size: 12px;
-  color: var(--sea);
-  padding: 4px;
-}
+
 #drafts {
   border: 1px solid #b5c6ce;
   background: white;
@@ -531,8 +527,7 @@ dialog h2 {
   margin-top: 18px;
   justify-content: flex-end;
 }
-#chosen > div,
-#savedDrafts > div {
+#chosen > div {
   border-bottom: 1px solid var(--line);
   padding: 12px 0;
   overflow-wrap: anywhere;
@@ -541,17 +536,6 @@ dialog h2 {
   max-width: 120px;
   max-height: 90px;
   margin: 8px;
-}
-#savedDrafts > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-}
-#savedDrafts details {
-  grid-column: 1/-1;
-}
-#savedDrafts button {
-  display: block;
-  text-align: left;
 }
 #popup {
   margin: 0;
@@ -659,16 +643,7 @@ header h1 {
 #find {
   margin-top: -7px;
 }
-.file label {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  font-size: 10px;
-  font-weight: 400;
-  gap: 0;
-  color: var(--muted);
-  cursor: pointer;
-}
+
 @media (max-width: 760px) {
   header button,
   header a,
@@ -687,11 +662,6 @@ header h1 {
   }
   #publish {
     padding-inline: 6px;
-  }
-  .file label {
-    min-width: 44px;
-    min-height: 44px;
-    justify-content: center;
   }
 }
 @media (max-width: 360px) {

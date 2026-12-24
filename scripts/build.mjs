@@ -14,7 +14,7 @@ for (const page of [...pages, 'admin/index.html']) {
   await writeFile(
     path,
     html.replace(
-      /(?:src|href)="(?:(?:\.\.\/)?icons\.js|content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
+      /(?:src|href)="(?:(?:\.\.\/)?icons\.js|content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|(?:entrance|manager)\.(?:css|js)|login\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
       (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
     )
   );
@@ -38,7 +38,7 @@ for (const name of ['turndown', 'turndown-plugin-gfm', 'lucide-static']) {
     await copyFile('node_modules/' + name + '/dist/' + name + '.js', out + '/admin/vendor/' + name + '.js');
 }
 const symbols = [];
-for (const name of 'panel-left save sliders-horizontal feather notebook-pen file-up folder-open history maximize undo-2 redo-2 eraser heading bold italic strikethrough list list-tree quote minus code-xml brackets image video smile link sigma table paperclip ellipsis download'.split(
+for (const name of 'panel-left library save sliders-horizontal feather notebook-pen file-up folder-open history maximize undo-2 redo-2 eraser heading bold italic strikethrough list list-tree quote minus code-xml brackets image video smile link sigma table paperclip ellipsis download'.split(
   ' '
 )) {
   const svg = await read('node_modules/lucide-static/icons/' + name + '.svg');
