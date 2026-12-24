@@ -197,6 +197,12 @@ function setCatalog(posts) {
   if (active?.loaded) fill();
   else updateList();
 }
+function documentStatus(f, old) {
+  if (f.dirty) return '未保存';
+  if (!old) return f.draftId ? '已保存' : '';
+  if (f.icon != null && harborIcons.resolve(f.icon) !== harborIcons.resolve(old.icon)) return '图标待发布';
+  return '已发布';
+}
 function updateList() {
   const q = $('#find').value.trim().toLowerCase();
   $('#list').replaceChildren();
@@ -245,7 +251,7 @@ function updateList() {
         [
           sectionFor(f, old) === 'blog' ? '博客' : '笔记',
           topicFor(f, old),
-          f.dirty ? '未保存' : old ? '已发布' : f.draftId ? '已保存' : '',
+          documentStatus(f, old),
         ]
           .filter(Boolean)
           .join(' · ')
@@ -476,6 +482,15 @@ async function review(removeId = '') {
               .join('   ')
           )
         );
+        const icon = harborIcons.resolve(post.icon);
+        if (icon) {
+          const image = new Image(32, 32);
+          image.alt = '';
+          image.src = '../' + harborIcons.path(icon);
+          const label = node('small', '文章图标 · ' + harborIcons.names[icon], 'review-icon');
+          label.prepend(image);
+          item.append(label);
+        } else if (old?.icon) item.append(node('small', '文章图标 · 恢复默认'));
         if (post.cover && !assets.has(post.cover)) {
           const previous = new Image();
           previous.alt = '保留原封面';

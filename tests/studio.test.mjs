@@ -236,3 +236,29 @@ test('A cancelled OAuth attempt must not start a studio session', async (t) => {
   assert.equal(requests.length, 0);
   assert.match($('#signInStatus').textContent, /取消/);
 });
+
+test('Changing the icon on a published note distinguishes the draft from the reviewed update', async (t) => {
+  const post = { slug: 'slam', title: '定位', section: 'notes', date: '2026-03-20', tags: [] };
+  const { login, $, run } = studio(t, [post]);
+  await login();
+  await run("openManager('live')");
+  await $('.record-actions button').onclick();
+  $('#iconChoices [data-key="nautilus"]').click();
+  assert.match($('#previewIcon').src, /nautilus.png$/);
+  await $('#save').onclick();
+  assert.equal(run("catalog.get('slam').icon"), undefined);
+  assert.match($('#list .file small').textContent, /图标待发布/);
+  await $('.close-file').onclick();
+  await run("openManager('draft')");
+  await $('.record-actions button').onclick();
+  await $('#publish').onclick();
+  assert.equal($('#confirm').disabled, false);
+  assert.match($('#chosen').textContent, /诺提勒斯/);
+  assert.match($('#chosen img').src, /nautilus.png$/);
+  run("GitHub.publish=async entries=>({posts:entries.map(e=>e.post),head:'next'});monitor=()=>{}");
+  $('#review').returnValue = 'ok';
+  $('#review').close();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(run("catalog.get('slam').icon"), 'nautilus');
+  assert.match($('#list .file small').textContent, /已发布/);
+});

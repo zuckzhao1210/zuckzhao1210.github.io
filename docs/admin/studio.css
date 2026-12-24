@@ -197,6 +197,16 @@ button.dark:hover:not(:disabled) {
 aside,
 #editor,
 dialog,
+#chosen .review-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+#chosen .review-icon img {
+  margin: 0;
+  image-rendering: pixelated;
+}
 #popup {
   border: 1px solid var(--line);
   border-radius: 4px;
