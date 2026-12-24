@@ -32,6 +32,7 @@ description: 比较两次采样的耗时
 
 - 管理页通过 GitHub App 网页授权，配合随机 state 和 PKCE。回调固定在 https://zuckzhao1210.github.io/admin/oauth.html 。弹窗仅将一次性授权码发给起始页，起始页校验后交给 Cloudflare Worker 兑换。应用密钥仅保存在 Worker Secrets，应用用户访问令牌只在页面内存中使用。退出本页不会注销 GitHub 账号，撤销应用授权请使用 GitHub 的 Applications 设置。
 - GitHub App 为私有应用，仅安装在个人主页仓库，Repository permissions 中的 Contents 为读写，不需要 webhook。Worker 校验 GitHub 账号和安装范围。Worker 项目位于 `auth/`，使用 Wrangler 独立部署，需设置 `APP_CLIENT_ID` 和 `APP_CLIENT_SECRET`。密钥不进入 Git 或 Pages。Worker 地址改变时同步更新 `docs/admin/login.js` 与管理页的 CSP。
+- 修改 Worker 或升级兼容日期时，在仓库根目录执行 `npm install --prefix auth --no-save --package-lock=false miniflare@5.20261217.1`，再运行 `node --test auth/check-runtime.cjs`。此检查用 Workers 运行时和模拟的上游响应验证请求及重定向行为，无需真实密钥。
 - 发布前可直接在浏览器导入和预览，不必先授权。若弹窗被拦截，请允许此管理页打开弹窗。若关闭了授权页，可以在原页取消登录后重试。
 
 ## 维护与恢复
