@@ -28,6 +28,10 @@ description: 比较两次采样的耗时
 ![结果](images/profile.png)
 ```
 
+## 数学公式
+
+行内公式使用 `$x_i$` 或 `\(x_i\)`，独立公式使用 `$$ E(x,y)=2y^2 $$` 或 `\[E(x,y)=2y^2\]`。多行公式可将两侧的 `$$` 各放一行。预览和文章页使用本地 KaTeX 排版，代码块和行内代码里的公式按原文显示。
+
 ## 登录服务
 
 - 管理页通过 GitHub App 网页授权，配合随机 state 和 PKCE。回调固定在 https://zuckzhao1210.github.io/admin/oauth.html 。弹窗仅将一次性授权码发给起始页，起始页校验后交给 Cloudflare Worker 兑换。应用密钥仅保存在 Worker Secrets，应用用户访问令牌只在页面内存中使用。退出本页不会注销 GitHub 账号，撤销应用授权请使用 GitHub 的 Applications 设置。

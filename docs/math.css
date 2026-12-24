@@ -1,0 +1,25 @@
+@import url('./katex/katex.min.css');
+
+.tex-inline,
+.tex-block {
+  letter-spacing: normal;
+  overflow-wrap: normal;
+  max-width: 100%;
+}
+.tex-block {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.25em 0;
+  margin: 1em 0;
+}
+.tex-block .katex-display {
+  margin: 0 auto;
+  width: max-content;
+}
+.tex-inline .katex {
+  font-size: 1.12em;
+}
+.tex-block .katex {
+  font-size: 1.2em;
+}

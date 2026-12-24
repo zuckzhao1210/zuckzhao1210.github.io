@@ -6,8 +6,10 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
+    "@mdit/plugin-tex": "1.0.2",
     "highlight.js": "^11.13.0",
     "js-yaml": "^4.3.3",
+    "katex": "0.19.1",
     "markdown-it": "^14.4.0",
     "sanitize-html": "^2.19.0"
   }

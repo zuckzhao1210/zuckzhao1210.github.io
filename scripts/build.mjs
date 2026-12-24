@@ -6,6 +6,13 @@ await rm(out, { force: true, recursive: true });
 await cp('docs', out, { recursive: true });
 await mkdir(out + '/admin/vendor', { recursive: true });
 await mkdir(out + '/posts', { recursive: true });
+await mkdir(out + '/katex', { recursive: true });
+await cp('node_modules/katex/dist/fonts', out + '/katex/fonts', { recursive: true });
+await copyFile('node_modules/katex/dist/katex.min.css', out + '/katex/katex.min.css');
+await copyFile('node_modules/katex/LICENSE', out + '/katex/LICENSE.txt');
+await copyFile('node_modules/katex/dist/katex.min.js', out + '/admin/vendor/katex.min.js');
+await copyFile('node_modules/@mdit/plugin-tex/dist/cdn.umd.js', out + '/admin/vendor/tex.js');
+await copyFile('node_modules/@mdit/plugin-tex/LICENSE', out + '/admin/vendor/tex.LICENSE.txt');
 for (const name of ['markdown-it', 'js-yaml']) {
   await copyFile(`node_modules/${name}/dist/${name}.min.js`, `${out}/admin/vendor/${name}.min.js`);
   await copyFile(`node_modules/${name}/LICENSE`, `${out}/admin/vendor/${name}.LICENSE.txt`);
@@ -28,7 +35,7 @@ for (const post of catalog) {
   const html = template
     .replace(
       '<head>',
-      '<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css"><script defer src="article.js"></script>'
+      '<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css"><link rel="stylesheet" href="math.css"><script defer src="article.js"></script>'
     )
     .replace('<title>Note · Portfolio</title>', () => '<title>' + escape(title) + '</title>')
     .replace('Note · Portfolio', () => escape(description))

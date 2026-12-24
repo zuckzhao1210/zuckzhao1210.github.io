@@ -64,6 +64,14 @@ async function openDoc(f, fromImport = false) {
   for (const url of urls) URL.revokeObjectURL(url);
   urls = [];
   $('article').innerHTML = f.html;
+  for (const formula of document.querySelectorAll('article .tex-inline, article .tex-block')) {
+    window.katex.render(formula.textContent, formula, {
+      displayMode: formula.classList.contains('tex-block'),
+      throwOnError: false,
+      trust: false,
+      maxSize: 20,
+    });
+  }
   for (const slot of document.querySelectorAll('[data-asset]')) {
     const a = f.assets[slot.dataset.asset];
     if (a.file) {

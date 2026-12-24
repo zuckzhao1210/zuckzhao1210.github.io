@@ -58,6 +58,14 @@ function load(f) {
       f.body = heading ? body.slice(heading[0].length) : body;
       f.assets = [];
       const renderer = window.markdownit({ html: false });
+      // Keep plain TeX in the stored HTML. The preview and static build each typeset it once.
+      renderer.use(window.mdItPluginTex.tex, {
+        delimiters: 'all',
+        render(tex, display) {
+          const kind = display ? 'tex-block' : 'tex-inline';
+          return '<span class="' + kind + '">' + renderer.utils.escapeHtml(tex.trim()) + '</span>';
+        },
+      });
       renderer.renderer.rules.image = (tokens, i) => {
         const raw = tokens[i].attrGet('src') || '';
         const id = f.assets.length;

@@ -1,5 +1,19 @@
 import sanitize from 'sanitize-html';
 import hljs from 'highlight.js';
+import katex from 'katex';
+
+function typeset(_, kind, text) {
+  // Only process escaped text from a sanitized math span, never raw submitted markup.
+  const tex = text.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
+  const formula = katex.renderToString(tex, {
+    displayMode: kind === 'block',
+    throwOnError: false,
+    trust: false,
+    maxSize: 20,
+  });
+  return '<span class="tex-' + kind + '">' + formula + '</span>';
+}
+
 export function escape(value) {
   return String(value).replace(
     /[&<>"']/g,
@@ -15,10 +29,17 @@ export function article(html, slug) {
   const url = '/posts/' + encodeURIComponent(slug) + '/';
   const cleaned = sanitize(html, {
     allowedTags:
-      'p br h1 h2 h3 h4 h5 h6 strong em del s blockquote pre code ul ol li a img table thead tbody tr th td hr'.split(
+      'p span br h1 h2 h3 h4 h5 h6 strong em del s blockquote pre code ul ol li a img table thead tbody tr th td hr'.split(
         ' '
       ),
-    allowedAttributes: { a: ['href', 'rel'], img: ['src', 'alt', 'loading'], ol: ['start'], code: ['class'] },
+    allowedClasses: { span: ['tex-block', 'tex-inline'] },
+    allowedAttributes: {
+      span: ['class'],
+      a: ['href', 'rel'],
+      img: ['src', 'alt', 'loading'],
+      ol: ['start'],
+      code: ['class'],
+    },
     allowedSchemes: ['https', 'http', 'mailto'],
     allowProtocolRelative: false,
     transformTags: {
@@ -39,6 +60,7 @@ export function article(html, slug) {
       toc.push(`<a class="${tag}" href="${url}#${id}">${text.replace(/<[^>]*>/g, '')}</a>`);
       return `<${tag} id="${id}">${text}</${tag}>`;
     })
+    .replace(/<span class="tex-(inline|block)">([^<]*)<\/span>/g, typeset)
     .replace(/<pre><code class="language-([\w+-]+)">([\s\S]*?)<\/code><\/pre>/g, (block, language, code) => {
       if (!hljs.getLanguage(language)) return block;
       const text = code.replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&');
