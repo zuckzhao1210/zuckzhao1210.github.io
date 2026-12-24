@@ -117,10 +117,15 @@
         ? (pages[page] || 'Details') + ' · ' + name
         : name;
   document.querySelectorAll('[data-name]').forEach((el) => (el.textContent = name));
+  if (data.footerQuote) {
+    const quote = element('p', data.footerQuote, 'captain-quote');
+    $('.foot-links').after(quote);
+  }
   if (Array.from(name).length > 10) $('.signature').classList.add('compact');
   if (!page) {
     if (data.headline) $('#hero-h').textContent = data.headline;
-    if (data.intro) $('.hero__lead').textContent = data.intro;
+    if (data.intro) $('.hero__lead p').textContent = data.intro;
+    $('.hero__lead span').textContent = data.introAuthor || '';
   }
   if ($('#bio')) {
     if (data.bio) $('#bio').textContent = data.bio;

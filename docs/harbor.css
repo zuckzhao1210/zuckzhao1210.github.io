@@ -64,6 +64,53 @@ body main .hero.hero--split,
   background: var(--port);
   color: #fffae9;
 }
+.hero #hero-h {
+  font-size: min(6vw, 122px);
+  line-height: 1.06;
+  letter-spacing: -0.065em;
+}
+@media (max-width: 1023px) {
+  .hero #hero-h {
+    font-size: min(16vw, 86px);
+  }
+}
+.hero .hero__text .hero__lead {
+  letter-spacing: -0.02em;
+  max-width: 100%;
+  text-wrap: balance;
+}
+.hero__lead span:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+  font-size: 0.8em;
+  color: var(--brass);
+}
+.hero__lead span::before {
+  content: '';
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+}
+.captain-quote {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2vw;
+  padding: 2vw var(--pad) 0;
+  font-size: clamp(14px, 1.1vw, 18px);
+  color: #476364;
+  text-align: center;
+  text-wrap: balance;
+}
+.captain-quote::before,
+.captain-quote::after {
+  content: '';
+  width: 5vw;
+  height: 1px;
+  background: #aa8145;
+}
 .hero .hero__kicker,
 .hero .scroll-cue {
   color: var(--brass);
@@ -82,7 +129,7 @@ body main .hero.hero--split,
 @media (max-width: 1023px) {
   .hero--split .hero__grid > .hero__media {
     min-height: 56.25vw;
-    flex: none;
+    flex: 1;
   }
 }
 .portrait,
