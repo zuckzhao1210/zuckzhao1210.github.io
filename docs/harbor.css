@@ -140,7 +140,7 @@ body main .hero.hero--split,
     linear-gradient(90deg, #77b6a51a 1px, transparent 1px), linear-gradient(#77b6a51a 1px, transparent 1px);
   background-size: 24px 24px;
 }
-.portrait img[src$='captain.png'] {
+.portrait img {
   width: 64%;
   border: 2px solid var(--brass);
 }

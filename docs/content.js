@@ -13,7 +13,7 @@ window.homepage = {
     footerQuote: '“不管是烈火还是深海，都取不走我的命。”',
     bio: '我是赵哲，现居中国北京。在无界动力（Anyverse Dynamics）从事机器人软件开发和后端开发。\n\n我喜欢在《英雄联盟》里玩普朗克，不过段位只有翡翠。',
   },
-  avatar: '', // 例如 media/avatar.webp
+  avatar: 'media/zhe-zhao.png',
   links: [
     { label: 'zuckzhao@126.com', url: 'mailto:zuckzhao@126.com' },
     { label: 'zhaozheupc@gmail.com', url: 'mailto:zhaozheupc@gmail.com' },
