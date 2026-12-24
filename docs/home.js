@@ -49,7 +49,7 @@
   const page = $('main').dataset.page;
   const params = new URLSearchParams(location.search);
   if (Object.hasOwn(sectionIcons, page)) $('.page-head h1').prepend(badge(sectionIcons[page]));
-  const name = data.name || 'Portfolio';
+  const name = data.name || $('[data-name]').textContent;
   const groups = {};
   function link(label, href, style = 'row') {
     const a = element('a', label, style);

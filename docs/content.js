@@ -1,6 +1,6 @@
 // 仅填写准备公开的资料。留空时使用默认界面，联系方式留空时隐藏。
 window.homepage = {
-  name: '',
+  name: 'Piltover',
   headline: 'Hello,\nworld.',
   intro: 'A space for projects, notes and ideas.',
   bio: '',

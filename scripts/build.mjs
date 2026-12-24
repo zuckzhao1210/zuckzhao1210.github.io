@@ -103,8 +103,8 @@ for (const post of catalog) {
       '<head>',
       `<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css?v=${encodeURIComponent(revision)}"><link rel="stylesheet" href="math.css"><link rel="stylesheet" href="story.css"><script defer src="story.js"></script><script defer src="article.js"></script>`
     )
-    .replace('<title>Note · Portfolio</title>', () => '<title>' + escape(title) + '</title>')
-    .replace('Note · Portfolio', () => escape(description))
+    .replace(/<title>Note( · [^<]+)<\/title>/, (_, suffix) => '<title>' + escape(title) + suffix + '</title>')
+    .replace(/<meta name="description" content="[^"]*"/, () => '<meta name="description" content="' + escape(description) + '"')
     .replace(
       /<main[\s\S]*?<\/main>/,
       () => `<main id="top" data-page="post" data-section="${section}"><div class="wrap page">

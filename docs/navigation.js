@@ -25,12 +25,12 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
   );
   document.querySelector('footer').innerHTML = `
       <div class="wrap foot-links">
-        <span data-name>Portfolio</span>
+        <span data-name>Piltover</span>
         <a class="admin-link" href="admin/">Admin</a>
         <a class="back-to-top" href="#top">Back to top <i class="arrow up"></i></a>
       </div>
       <div class="signature wrap" aria-hidden="true">
-        <img src="media/captain.png" width="36" height="36" alt="" /><span data-name>Portfolio</span>
+        <img src="media/captain.png" width="36" height="36" alt="" /><span data-name>Piltover</span>
       </div>
       <div class="sunset" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     `;
