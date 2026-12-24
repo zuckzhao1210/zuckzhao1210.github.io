@@ -1,3 +1,45 @@
+// Reading position stays available with reduced motion and without GSAP.
+(() => {
+  const main = document.querySelector('main');
+  const article = main.querySelector('article.markdown, article.prose');
+  const content = article || main.querySelector(':is([data-page="notes"], [data-page="blog"]) #collection');
+  if (!content || (!article && !content.querySelector('a.entry'))) return;
+
+  const meter = document.createElement('div');
+  meter.className = 'reading-progress';
+  meter.setAttribute('role', 'progressbar');
+  meter.innerHTML = '<img src="media/poro.svg" alt="" width="48" height="48"><span aria-hidden="true"></span>';
+  const label = meter.querySelector('span');
+  i18n.watch(() => meter.setAttribute('aria-label', i18n.t('Reading progress')));
+  main.append(meter);
+
+  let frame;
+  function update() {
+    frame = 0;
+    // Finish when the last line is visible, excluding the footer and related links.
+    const remaining = content.getBoundingClientRect().bottom - document.documentElement.clientHeight;
+    const end = scrollY + remaining;
+    if (!article) meter.hidden = end <= 0;
+    const fraction = end <= 0 || remaining <= 1 ? 1 : Math.max(0, scrollY / end);
+    const percent = fraction === 1 ? 100 : Math.floor(fraction * 100);
+    meter.style.setProperty('--progress', fraction);
+    if (meter.getAttribute('aria-valuenow') !== String(percent)) {
+      meter.setAttribute('aria-valuenow', percent);
+      label.textContent = percent + '%';
+    }
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(update);
+  }
+  window.addEventListener('scroll', schedule, { passive: true });
+  window.addEventListener('resize', schedule);
+  window.addEventListener('pageshow', schedule);
+  const resize = new ResizeObserver(schedule);
+  resize.observe(main);
+  resize.observe(content);
+  update();
+})();
+
 // The static page stays usable when motion is disabled or either library is unavailable.
 (() => {
   const { gsap, ScrollTrigger } = window;

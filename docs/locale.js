@@ -12,6 +12,7 @@ i18n.add({
   'Previous project': '上一个项目', 'Next project': '下一个项目', 'Read original': '阅读原文',
   'Visit project': '查看项目', 'Entry not found': '找不到该内容', Details: '详情',
   Undated: '无日期', Uncategorized: '未分类', Contents: '目录',
+  'Reading progress': '阅读进度',
   Copy: '复制', Copied: '已复制', 'Select to copy': '请手动选择复制',
   'Pixel art of Bilgewater at sunset, with lanterns along the docks and a ship in the bay.':
     '像素画中的比尔吉沃特日落，码头灯笼亮起，船停在海湾。',

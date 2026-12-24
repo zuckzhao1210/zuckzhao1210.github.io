@@ -567,3 +567,68 @@ main:is([data-page='notes'], [data-page='blog']) #collection {
     padding: 10px 14px;
   }
 }
+
+/* Keep the reading indicator in the outer margin, clear of text and scrollbars. */
+main:has(> .reading-progress) {
+  --marker: clamp(24px, 3.6vw, 48px);
+  --rail-right: clamp(16px, 2.25vw, 42px);
+}
+main:has(> .reading-progress) .page {
+  padding-right: max(0px, var(--rail-right) + var(--marker) / 2 + 10px - var(--pad));
+}
+.reading-progress {
+  --progress: 0;
+  position: fixed;
+  z-index: 5;
+  top: calc(50% + var(--nav-h) / 2);
+  right: var(--rail-right);
+  transform: translateY(-50%);
+  width: 4px;
+  height: min(44dvh, 440px);
+  background: #d3ded8;
+  pointer-events: none;
+  user-select: none;
+}
+.reading-progress::before,
+.reading-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.reading-progress::before {
+  background: var(--green);
+  transform-origin: top;
+  transform: scaleY(var(--progress));
+}
+.reading-progress::after {
+  box-sizing: border-box;
+  inset-inline: -3px;
+  background: linear-gradient(var(--brass) 0 0) center / 100% 2px no-repeat;
+  height: 50%;
+  top: 25%;
+  border-block: 2px solid var(--brass);
+}
+.reading-progress img {
+  position: absolute;
+  z-index: 1;
+  width: var(--marker);
+  height: var(--marker);
+  left: 50%;
+  top: calc(var(--progress) * 100%);
+  transform: translate(-50%, -50%);
+  filter: drop-shadow(0 2px 0 #102e3426);
+}
+.reading-progress span {
+  position: absolute;
+  top: calc(100% + var(--marker) / 2 + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--port);
+  font: 700 clamp(10px, 1vw, 13px)/1 var(--font-mono);
+  letter-spacing: 0;
+}
+@media print {
+  .reading-progress {
+    display: none;
+  }
+}
