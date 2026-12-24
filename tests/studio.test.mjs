@@ -262,3 +262,27 @@ test('Changing the icon on a published note distinguishes the draft from the rev
   assert.equal(run("catalog.get('slam').icon"), 'nautilus');
   assert.match($('#list .file small').textContent, /已发布/);
 });
+
+test('The editor starts with closed dialogs hidden and only the requested dialog becomes visible', async (t) => {
+  const { w, $, login, run } = studio(t);
+  const doc = w.document;
+  for (const link of doc.querySelectorAll('link[rel="stylesheet"]')) {
+    const style = doc.createElement('style');
+    style.textContent = read(link.getAttribute('href'));
+    link.replaceWith(style);
+  }
+  await login();
+  const visibleDialogs = () =>
+    [...doc.querySelectorAll('dialog')]
+      .filter((el) => w.getComputedStyle(el).display !== 'none')
+      .map((el) => el.id);
+  assert.deepEqual(visibleDialogs(), []);
+  await run("openManager('draft')");
+  assert.deepEqual(visibleDialogs(), ['manager']);
+  $('#closeManager').click();
+  assert.deepEqual(visibleDialogs(), []);
+  await $('#publish').onclick();
+  assert.deepEqual(visibleDialogs(), ['review']);
+  $('#review').close();
+  assert.deepEqual(visibleDialogs(), []);
+});
