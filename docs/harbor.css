@@ -1,0 +1,147 @@
+:root {
+  --paper: #faf9f5;
+  --black: #152e33;
+  --rule: #d8d9cf;
+  --orange: #eeb45d;
+  --green: #11685f;
+  --port: #102e34;
+  --brass: #e8af58;
+}
+body .nav {
+  background: var(--port);
+  color: #fff8e6;
+  border-bottom: 2px solid #aa8145;
+}
+.nav .nav__logo img {
+  width: 36px;
+  height: 36px;
+  outline: 1px solid #e8af58;
+}
+.nav .nav__logo,
+.nav .nav__link,
+.nav .nav__item,
+.nav .search-btn {
+  border-color: #385054;
+}
+.nav .nav-cta,
+body .btn--primary {
+  background: var(--brass);
+  color: var(--port);
+}
+.nav .nav-cta:hover,
+body .btn--primary:hover {
+  background: #ffcb78;
+}
+.nav .flyout {
+  color: var(--black);
+  border-top: 2px solid var(--brass);
+}
+@media (min-width: 851px) {
+  .nav
+    :is(
+      .nav__item:has([aria-expanded='true']),
+      .nav__item:has([aria-current]),
+      .search-btn:hover,
+      .nav__link:hover,
+      .nav__link[aria-current]
+    ),
+  .nav .nav__item .nav__link:hover {
+    background: #25464a;
+    color: #ffcb78;
+  }
+}
+@media (max-width: 850px) {
+  #sections {
+    color: var(--black);
+  }
+  .nav .nav__toggle:hover,
+  .nav .search-btn:hover {
+    color: var(--black);
+  }
+}
+body main .hero.hero--split,
+#about {
+  background: var(--port);
+  color: #fffae9;
+}
+.hero .hero__kicker,
+.hero .scroll-cue {
+  color: var(--brass);
+}
+.hero--split .hero__grid > .hero__media {
+  background: #1b4746;
+}
+.hero.hero--split .hero__media > img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  object-fit: cover;
+  object-position: 55% center;
+}
+@media (max-width: 1023px) {
+  .hero--split .hero__grid > .hero__media {
+    min-height: 56.25vw;
+    flex: none;
+  }
+}
+.portrait,
+.art.captain {
+  background-color: #19544f;
+}
+.portrait img[src$='captain.png'] {
+  width: 64%;
+  border: 2px solid var(--brass);
+}
+.art img[src$='captain.png'] {
+  padding: 0;
+  border: 2px solid var(--brass);
+}
+.art.planet {
+  background-color: #3e7680;
+}
+.art.bolt {
+  background-color: #bf5a38;
+}
+.art.flame {
+  background-color: #4f9483;
+}
+.art.flower {
+  background-color: #ab6356;
+}
+.art.eye {
+  background-color: #d6a957;
+}
+.art.phones {
+  background-color: #605465;
+}
+.signature img {
+  width: clamp(52px, 10vw, 170px);
+  border: 2px solid var(--brass);
+}
+.sunset i:nth-child(1) {
+  background: #eeb359;
+}
+.sunset i:nth-child(2) {
+  background: #c66c3c;
+}
+.sunset i:nth-child(3) {
+  background: #22595a;
+}
+.sunset i:nth-child(4) {
+  background: var(--port);
+}
+article video {
+  display: block;
+  width: 100%;
+  max-height: 70vh;
+  background: var(--port);
+}
+article a[download] {
+  font-weight: 650;
+  color: #11685f;
+  text-decoration: underline;
+}
+article :is(sup, li[id^='fn']) {
+  scroll-margin-top: 1em;
+}

@@ -1,125 +1,434 @@
 'use strict';
-function countWords() {
-  const count = Array.from(bodyInput.value.replace(/\s/g, '')).length;
-  $('#wordCount').textContent = count.toLocaleString() + ' 字';
+const popup = $('#popup');
+const main = $('#editor');
+function icon(el, name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', 'vendor/icons.svg#' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  el.prepend(svg);
 }
-function insertText(before, fallback = '', after = '', block = false) {
-  const box = bodyInput;
-  const start = box.selectionStart,
-    end = box.selectionEnd;
-  const selected = box.value.slice(start, end);
-  const text = selected || fallback;
-  if (block && start && !box.value.slice(0, start).endsWith('\n\n')) before = '\n\n' + before;
-  if (block && end < box.value.length) after += '\n\n';
-  if (!fallback && block) {
-    box.setRangeText(before + after, start, start, 'end');
-    box.focus();
-    countWords();
-    $('#draftStatus').textContent = '';
+for (const el of document.querySelectorAll('[data-icon]')) icon(el, el.dataset.icon);
+function refresh() {
+  clearTimeout(previewTimer);
+  if (!active?.loaded) return;
+  renderMarkdown(active);
+  renderPreview(active);
+}
+function setView(view) {
+  main.dataset.view = view;
+  for (const button of $('#views').children)
+    button.setAttribute('aria-pressed', button.dataset.view === view);
+  if (view !== 'edit') refresh();
+}
+for (const item of $('#views').children) item.onclick = () => setView(item.dataset.view);
+$('#focus').onclick = () => {
+  const focus = main.classList.toggle('focused');
+  $('#focus').setAttribute('aria-pressed', focus);
+  if (focus) {
+    panels('library', false);
+    panels('meta', false);
+  } else layout();
+};
+bodyInput.addEventListener('scroll', () => {
+  if (main.dataset.view !== 'split') return;
+  const view = $('#preview');
+  const range = bodyInput.scrollHeight - bodyInput.clientHeight;
+  if (range > 0) view.scrollTop = ((view.scrollHeight - view.clientHeight) * bodyInput.scrollTop) / range;
+});
+function count() {
+  $('#wordCount').textContent =
+    Array.from(bodyInput.value.replace(/\s/g, '')).length.toLocaleString() + ' 字';
+}
+function resetEditor() {
+  active.undo ??= [];
+  active.redo ??= [];
+  count();
+  syncHistory();
+  if (main.dataset.view === 'read') setView('edit');
+}
+function state() {
+  return { text: bodyInput.value, start: bodyInput.selectionStart, end: bodyInput.selectionEnd };
+}
+function syncHistory() {
+  $('#undo').disabled = !active.undo.length;
+  $('#redo').disabled = !active.redo.length;
+}
+function update() {
+  active.body = bodyInput.value;
+  changed();
+  count();
+  syncHistory();
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(refresh, 240);
+}
+function remember(before) {
+  if (before.text === bodyInput.value) return;
+  active.undo.push(before);
+  if (active.undo.length > 100) active.undo.shift();
+  active.redo.length = 0;
+  update();
+}
+function travel(from, to) {
+  const prev = active[from].pop();
+  if (!prev) return;
+  active[to].push(state());
+  bodyInput.value = prev.text;
+  bodyInput.focus();
+  bodyInput.setSelectionRange(prev.start, prev.end);
+  update();
+}
+let beforeInput, composition;
+bodyInput.oncompositionstart = () => (composition = state());
+bodyInput.oncompositionend = () => {
+  remember(composition);
+  composition = null;
+};
+bodyInput.onbeforeinput = (e) => {
+  if (/^history/.test(e.inputType)) {
+    e.preventDefault();
+    e.inputType === 'historyUndo' ? undo() : redo();
     return;
   }
-  box.focus();
-  box.setRangeText(before + text + after, start, end, 'end');
-  const at = start + before.length;
-  if (!selected && text) box.setSelectionRange(at, at + text.length);
-  countWords();
-  $('#draftStatus').textContent = '';
+  beforeInput = state();
+};
+bodyInput.oninput = () => {
+  if (!composition) remember(beforeInput || { text: active.body, start: 0, end: 0 });
+  beforeInput = null;
+};
+function replace(
+  value,
+  start = bodyInput.selectionStart,
+  end = bodyInput.selectionEnd,
+  offset = value.length,
+  length = 0
+) {
+  const before = state();
+  bodyInput.focus();
+  bodyInput.setRangeText(value, start, end, 'end');
+  bodyInput.setSelectionRange(start + offset, start + offset + length);
+  remember(before);
 }
-function formatButton(label, glyph, action) {
-  const button = node('button', '');
-  button.type = 'button';
+const selection = () => bodyInput.value.slice(bodyInput.selectionStart, bodyInput.selectionEnd);
+function wrap(left, hint, right = left, block = false) {
+  const { text, start, end } = state(),
+    sel = selection();
+  if (
+    !block &&
+    start >= left.length &&
+    text.slice(start - left.length, start) === left &&
+    text.slice(end, end + right.length) === right
+  ) {
+    replace(sel, start - left.length, end + right.length, 0, sel.length);
+    return;
+  }
+  if (block) {
+    if (start && !text.slice(0, start).endsWith('\n\n')) left = '\n\n' + left;
+    if (end < text.length) right += '\n\n';
+  }
+  const content = sel || hint;
+  replace(left + content + right, start, end, left.length, content.length);
+}
+function block(markup) {
+  const { text, start } = state();
+  replace((start ? '\n\n' : '') + markup + '\n\n', start, start);
+}
+function lines(convert) {
+  const { text, start, end } = state();
+  const a = text.slice(0, start).lastIndexOf('\n') + 1;
+  const b = text.indexOf('\n', Math.max(start, end - 1));
+  const value = text
+    .slice(a, b < 0 ? text.length : b)
+    .split('\n')
+    .map(convert)
+    .join('\n');
+  replace(value, a, b < 0 ? text.length : b, value.length);
+}
+function clear() {
+  const clean = (line) =>
+    line
+      .replace(/^(?:#{1,6} |>\s?|[-*+] |\d+\. )/, '')
+      .replace(/!?\[([^\]]*)\]\([^)]+\)/g, '$1')
+      .replace(/(\*\*|~~|__|`|\*)(.+?)\1/g, '$2');
+  if (selection()) replace(selection().split('\n').map(clean).join('\n'));
+  else lines(clean);
+}
+function menu(button, options, cls = '') {
+  popup.className = cls;
+  popup.replaceChildren();
+  for (const [label, action] of options) {
+    const b = node('button', label);
+    b.onclick = () => {
+      popup.hidePopover();
+      action(button);
+    };
+    popup.append(b);
+  }
+  popup.showPopover();
+  const r = button.getBoundingClientRect();
+  popup.style.left = Math.max(6, Math.min(innerWidth - popup.offsetWidth - 6, r.left)) + 'px';
+  popup.style.top = Math.max(6, Math.min(innerHeight - popup.offsetHeight - 6, r.bottom + 6)) + 'px';
+}
+function ask(title, fields, done) {
+  const dialog = $('#insert');
+  $('#insert h2').textContent = title;
+  $('#fields').replaceChildren();
+  const inputs = fields.map(([name, value, type = 'text']) => {
+    const label = node('label', name);
+    const input = node('input', '');
+    input.type = type;
+    input.value = value;
+    if (type === 'number') {
+      input.min = 1;
+      input.required = true;
+    }
+    if (type === 'url') {
+      input.pattern = 'https?://.+';
+      input.required = true;
+    }
+    label.append(input);
+    $('#fields').append(label);
+    return input;
+  });
+  $('#cancelInsert').onclick = () => dialog.close();
+  dialog.querySelector('form').onsubmit = (e) => {
+    e.preventDefault();
+    dialog.close();
+    done(...inputs.map((i) => i.value));
+  };
+  dialog.showModal();
+  inputs[0].select();
+}
+function link() {
+  ask(
+    '插入链接',
+    [
+      ['链接文字', selection()],
+      ['网址', 'https://', 'url'],
+    ],
+    (label, url) => replace('[' + (label || url).replace(/[\[\]]/g, '') + '](<' + new URL(url).href + '>)')
+  );
+}
+function table() {
+  ask(
+    '插入表格',
+    [
+      ['列数', 3, 'number'],
+      ['正文行数', 2, 'number'],
+    ],
+    (columns, rows) => {
+      const row = (value) => '| ' + Array.from({ length: +columns }, (_, i) => value(i)).join(' | ') + ' |';
+      block(
+        [
+          row((i) => '列 ' + (i + 1)),
+          row(() => '---'),
+          ...Array.from({ length: +rows }, () => row(() => ' ')),
+        ].join('\n')
+      );
+    }
+  );
+}
+function note() {
+  const { text, end } = state();
+  let i = 1;
+  while (text.includes('[^' + i + ']')) i++;
+  const mark = '[^' + i + ']';
+  const result = text.slice(0, end) + mark + text.slice(end) + '\n\n' + mark + ': 注释内容';
+  replace(result, 0, text.length, result.length - 4, 4);
+}
+function outline(b) {
+  const { text } = state();
+  const tokens = window.markdownit().parse(text, {});
+  const options = [];
+  for (const [i, t] of tokens.entries())
+    if (t.type === 'heading_open') {
+      const pos = text
+        .split('\n')
+        .slice(0, t.map[0])
+        .reduce((total, line) => total + line.length + 1, 0);
+      options.push([
+        t.tag.toUpperCase() + '   ' + tokens[i + 1].content,
+        () => {
+          bodyInput.focus();
+          bodyInput.setSelectionRange(pos, pos);
+          bodyInput.scrollTop = (bodyInput.scrollHeight * pos) / text.length;
+        },
+      ]);
+    }
+  if (options.length) menu(b, options);
+  else message('正文暂无标题');
+}
+
+function insertFile(file) {
+  const picture = supported.test(file.name);
+  if (!picture && !/\.(mp4|webm|pdf|zip|docx?|xlsx?|pptx?|csv|txt)$/i.test(file.name))
+    return message('不支持该文件格式 · ' + file.name);
+  const key = 'asset-' + crypto.randomUUID() + '.' + file.name.split('.').pop().toLowerCase();
+  active.attachments.set(key, file);
+  block((picture ? '!' : '') + '[' + file.name.replace(/[\[\]\\\n]/g, '') + '](' + key + ')');
+}
+function pick(accept) {
+  const input = $('#upload'),
+    target = active;
+  input.accept = accept;
+  input.value = '';
+  input.onchange = () => {
+    if (target === active) [...input.files].forEach(insertFile);
+  };
+  input.click();
+}
+bodyInput.onpaste = (e) => {
+  const files = [...e.clipboardData.files];
+  if (files.length) {
+    e.preventDefault();
+    files.forEach(insertFile);
+  }
+};
+const undo = () => travel('undo', 'redo'),
+  redo = () => travel('redo', 'undo');
+const bold = () => wrap('**', '粗体'),
+  italic = () => wrap('*', '斜体');
+const tools = [
+  ['undo-2', '撤销', undo, 'undo'],
+  ['redo-2', '重做', redo, 'redo'],
+  ['eraser', '清格式', clear],
+  [
+    'heading',
+    '标题',
+    (b) =>
+      menu(
+        b,
+        ['正文', '一级标题', '二级标题', '三级标题', '四级标题', '五级标题', '六级标题'].map((label, i) => [
+          label,
+          () => lines((l) => (i ? '#'.repeat(i) + ' ' : '') + l.replace(/^#{1,6}\s+/, '')),
+        ])
+      ),
+  ],
+  ['bold', '加粗', bold],
+  ['italic', '斜体', italic],
+  [
+    'list',
+    '列表',
+    (b) =>
+      menu(
+        b,
+        ['无序列表', '有序列表'].map((label, i) => [
+          label,
+          () => lines((l, j) => (i ? j + 1 + '. ' : '- ') + l.replace(/^(\d+\.|[-+*]) /, '')),
+        ])
+      ),
+  ],
+  ['list-tree', '目录', outline],
+  ['quote', '引用', () => lines((l) => '> ' + l)],
+  ['minus', '分隔线', () => block('---')],
+  [
+    'code-xml',
+    '代码块',
+    () => ask('代码块', [['语言', '']], (lang) => wrap('```' + lang.trim() + '\n', '代码', '\n```', true)),
+  ],
+  ['brackets', '注释', note],
+  ['image', '图片', () => pick('.jpg,.jpeg,.png,.gif,.webp,.avif')],
+  ['video', '视频', () => pick('.mp4,.webm')],
+  [
+    'smile',
+    '表情',
+    (b) =>
+      menu(
+        b,
+        Array.from('😀😆🥰🤩🥳😅😎🤔🙃😭👏👍🐳🐙🦜🦀⚓⛵💡📌🔥⭐✅🚀').map((x) => [x, () => replace(x)]),
+        'symbols'
+      ),
+  ],
+  ['link', '链接', link],
+  [
+    'sigma',
+    '公式',
+    (b) =>
+      menu(b, [
+        ['行内公式', () => wrap('$', 'x^2')],
+        ['独立公式', () => wrap('$$\n', 'x^2', '\n$$', true)],
+      ]),
+  ],
+  ['table', '表格', table],
+  ['paperclip', '附件', () => pick('.pdf,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt')],
+  [
+    'file-up',
+    '导入',
+    (b) =>
+      menu(b, [
+        ['Markdown 文件', () => $('#import').click()],
+        ['本地文件夹', () => $('#folder').click()],
+      ]),
+  ],
+  ['history', '备份', () => $('#drafts').click()],
+  ['strikethrough', '删除线', () => wrap('~~', '删除线')],
+  ['code-xml', '行内代码', () => wrap('`', '代码')],
+  ['quote', '提示块', () => wrap('> [!TIP]\n> ', '提示内容', '', true)],
+  ['download', '导出 Markdown', download],
+];
+const bar = $('#format');
+function makeTool([glyph, label, action, id]) {
+  const button = node('button', label);
+  if (id) button.id = id;
   button.setAttribute('aria-label', label);
-  if (glyph.startsWith('M')) {
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    const path = document.createElementNS(svg.namespaceURI, 'path');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    path.setAttribute('d', glyph);
-    svg.append(path);
-    button.append(svg);
-  } else button.textContent = glyph;
-  button.onmousedown = (e) => e.preventDefault();
-  button.onclick = action;
-  $('#format').append(button);
+  icon(button, glyph);
+  button.onclick = () => action(button);
+  bar.append(button);
   return button;
 }
-const formats = [
-  ['标题', 'H₂', '## ', '小标题', '', true],
-  ['加粗', 'M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z', '**', '粗体', '**'],
-  ['斜体', 'M11 4h9M4 20h9M15 4 9 20', '*', '斜体', '*'],
-  ['删除线', 'M18 7c0-5-12-5-12 0 0 2 2 3 6 5M3 12h18M6 17c0 5 12 5 12 0', '~~', '删除线', '~~'],
-  ['引用', 'M4 6h6v6l-4 6H4l3-6H4zM14 6h6v6l-4 6h-2l3-6h-3z', '> ', '引用', '', true],
-  ['列表', 'M8 6h13M8 12h13M8 18h13M3 6h.5M3 12h.5M3 18h.5', '- ', '列表项', '', true],
-  [
-    '链接',
-    'M10 14l4-4M7 11 5 13a4 4 0 0 0 6 6l3-3M10 8l3-3a4 4 0 0 1 6 6l-2 2',
-    '[',
-    '链接文字',
-    '](https://)',
-  ],
-  ['代码块', 'M7 7l-5 5 5 5M17 7l5 5-5 5M14 4l-4 16', '```\n', '代码', '\n```', true],
-  ['公式', '∑', '$', 'x^2', '$'],
-  [
-    '表格',
-    'M3 4h18v16H3zM3 10h18M3 15h18M12 10v10',
-    '| 列一 | 列二 |\n| --- | --- |\n| ',
-    '内容',
-    ' | 内容 |',
-    true,
-  ],
-  ['提示块', 'M8 17v-2a7 7 0 1 1 8 0v2zM9 21h6', '> [!TIP]\n> ', '提示内容', '', true],
-  ['分隔线', 'M4 12h16', '---', '', '', true],
-];
-for (const [label, glyph, ...args] of formats) formatButton(label, glyph, () => insertText(...args));
-formatButton('插入图片', 'M3 3h18v18H3zM3 18l7-7 5 5 3-3 3 3M15 8h1', null).id = 'imageTool';
-const emojis = $('#emoji');
-const toggle = formatButton(
-  '表情与符号',
-  'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 14q4 5 8 0M9 9v1M15 9v1',
-  () => {
-    emojis.hidden = !emojis.hidden;
-    toggle.setAttribute('aria-expanded', !emojis.hidden);
-  }
-);
-for (const symbol of [
-  '💡',
-  '📌',
-  '🧭',
-  '🔥',
-  '⭐',
-  '✅',
-  '⚠️',
-  '❌',
-  '🤖',
-  '🧠',
-  '🛠️',
-  '🚀',
-  '😊',
-  '👍',
-  '🎉',
-  '❤️',
-]) {
-  const b = node('button', symbol);
-  b.type = 'button';
-  b.onclick = () => {
-    insertText(symbol);
-    toggle.click();
-  };
-  emojis.append(b);
+const buttons = tools.slice(0, 21).map(makeTool);
+let countVisible;
+const more = makeTool([
+  'ellipsis',
+  '更多',
+  (b) =>
+    menu(
+      b,
+      tools.slice(countVisible).map(([, label, action]) => [label, action])
+    ),
+]);
+function fit() {
+  if (!bar.clientWidth) return;
+  countVisible = Math.max(
+    0,
+    Math.min(buttons.length, Math.floor((bar.clientWidth - 16) / more.offsetWidth) - 1)
+  );
+  buttons.forEach((b, i) => (b.hidden = i >= countVisible));
 }
-writer.addEventListener('keydown', (e) => {
-  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.isComposing) return;
-  const format = { b: 1, i: 2, k: 6 }[e.key.toLowerCase()];
-  if (format && e.target === bodyInput) {
-    e.preventDefault();
-    insertText(...formats[format].slice(2));
-  }
-  if (e.key.toLowerCase() === 's') {
-    e.preventDefault();
-    $('#writer .save-local').click();
+new ResizeObserver(fit).observe(bar);
+fit();
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing || $('dialog[open]') || busy) return;
+  if (e.ctrlKey || e.metaKey) {
+    const key = e.key.toLowerCase();
+    const action =
+      key === 's'
+        ? () => $('#save').click()
+        : e.target === bodyInput &&
+          { b: bold, i: italic, k: link, z: e.shiftKey ? redo : undo, y: redo }[key];
+    if (action) {
+      e.preventDefault();
+      action();
+    }
+  } else if (e.target === bodyInput) {
+    if (e.key === 'Tab' && selection()) {
+      e.preventDefault();
+      lines((l) => (e.shiftKey ? l.replace(/^ {1,2}/, '') : '  ' + l));
+    }
+    if (e.key === 'Enter' && !e.shiftKey && !selection()) {
+      const { text, start } = state();
+      const m = text
+        .slice(0, start)
+        .split('\n')
+        .pop()
+        .match(/^(\s*)([-*+>]|(\d+)\.) (.*)$/);
+      if (m) {
+        e.preventDefault();
+        if (m[4]) replace('\n' + m[1] + (m[3] ? Number(m[3]) + 1 + '.' : m[2]) + ' ');
+        else replace('', start - m[0].length, start);
+      }
+    }
   }
 });
-writer.oninput = () => {
-  countWords();
-  $('#draftStatus').textContent = '';
-};
-if (new URLSearchParams(location.search).get('write') === 'blog') compose();
+compose(new URLSearchParams(location.search).get('write') === 'notes' ? 'notes' : 'blog');

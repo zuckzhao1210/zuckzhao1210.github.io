@@ -10,10 +10,9 @@ const node = (tag, text, cls = '') => {
 };
 let library = [],
   active,
-  images = new Map(),
   mode = 'all',
   urls = [],
-  session = 0;
+  previewTimer;
 function panels(which, show) {
   const isLib = which === 'library';
   $('#' + which).hidden = !show;
@@ -27,7 +26,7 @@ function layout() {
 mobile.onchange = layout;
 $('#shelf').onclick = () => panels('library', $('#library').hidden);
 $('#options').onclick = () => panels('meta', $('#meta').hidden);
-$('main').addEventListener('click', (e) => {
+$('#editor').addEventListener('click', (e) => {
   if (mobile.matches && !e.target.closest('#meta')) layout();
 });
 document.addEventListener('keydown', (e) => {
@@ -45,6 +44,7 @@ function showTopics() {
     const option = node('button', topic);
     option.type = 'button';
     option.onclick = () => {
+      changed();
       active.topic = topic;
       $('#topic').value = topic;
       fill();
@@ -55,6 +55,7 @@ function showTopics() {
 function fill() {
   const section = sectionFor(active, saved(active));
   $('#section').value = section;
+  if (active.fresh) $('#filename').textContent = section === 'blog' ? '新博客' : '新笔记';
   $('#sectionName').textContent = section.toUpperCase();
   renderMedia(active, saved(active));
   $('#heading').textContent = active.title || active.defaultTitle;
@@ -70,16 +71,19 @@ function fill() {
   updateList();
 }
 async function openDoc(f, fromImport = false) {
+  clearTimeout(previewTimer);
   active = f;
-  $('#empty').hidden = true;
-  $('.tools').hidden = false;
   if (!fromImport && mobile.matches) layout();
-  $('#filename').textContent = f.path;
-  $('#select').disabled = true;
-  $('#panes').hidden = true;
+  $('#space').inert = true;
   await load(f);
   if (active !== f) return;
-  $('#panes').hidden = false;
+  $('#space').inert = busy;
+  f.attachments ??= new Map();
+  $('#filename').textContent = f.fresh ? (f.section === 'blog' ? '新博客' : '新笔记') : f.path;
+  $('#draftBody').value = f.body || '';
+  $('#draftStatus').textContent = f.dirty ? '未保存' : '';
+  resetEditor();
+  $('#preview').scrollTop = 0;
   $('#select').disabled = false;
   for (const k of ['title', 'tags', 'slug', 'description']) $('#' + k).value = f[k] || '';
   $('#topic').value = topicFor(f, saved(f));
@@ -87,6 +91,12 @@ async function openDoc(f, fromImport = false) {
   $('#slug').readOnly = !!f.target;
   $('#existing').value = f.target || '';
   $('#issue').textContent = f.issue || '';
+  if (!f.failed) renderMarkdown(f);
+  renderPreview(f);
+  fill();
+}
+function renderPreview(f) {
+  const scroll = $('#preview').scrollTop;
   $('#assets').replaceChildren();
   $('#bodyCovers').replaceChildren();
   $('#total').textContent = f.assets.length;
@@ -105,6 +115,23 @@ async function openDoc(f, fromImport = false) {
   for (const slot of document.querySelectorAll('article [data-asset]')) {
     const a = f.assets[slot.dataset.asset];
     if (a.file) {
+      if (a.kind) {
+        const el = node(a.kind, '');
+        const src = URL.createObjectURL(a.file);
+        urls.push(src);
+        if (a.kind === 'video') {
+          el.controls = true;
+          el.preload = 'metadata';
+          el.src = src;
+        } else {
+          el.href = src;
+          el.download = a.file.name;
+          el.textContent = a.alt;
+        }
+        slot.replaceWith(el);
+        $('#assets').append(node('p', a.file.name));
+        continue;
+      }
       const img = new Image();
       img.alt = a.alt;
       img.src = URL.createObjectURL(a.file);
@@ -115,6 +142,7 @@ async function openDoc(f, fromImport = false) {
         button.setAttribute('aria-label', '设为封面 · ' + a.raw);
         button.append(img.cloneNode());
         button.onclick = () => {
+          changed();
           f.cover = a.file;
           fill();
         };
@@ -123,14 +151,17 @@ async function openDoc(f, fromImport = false) {
       slot.replaceWith(img);
     } else {
       slot.className = 'missing';
-      slot.textContent = '[未载入图片 · ' + a.raw + ']';
+      slot.textContent = '[未载入资源 · ' + a.raw + ']';
     }
     $('#assets').append(node('p', (a.file ? '已匹配 · ' : '未载入 · ') + a.raw, a.file ? '' : 'missing'));
   }
-  if (!f.assets.length) $('#assets').append(node('p', '无图片'));
+  if (!f.assets.length) $('#assets').append(node('p', '无资源'));
+  for (const a of document.querySelectorAll('article a[href^="http"]')) {
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+  }
   decorateStory($('article'));
-  $('#preview').scrollTop = 0;
-  fill();
+  $('#preview').scrollTop = scroll;
 }
 let catalog = new Map(),
   busy = false,
@@ -152,6 +183,9 @@ function message(text, link, label = '查看部署 ↗') {
     box.append('  ', a);
   }
 }
+$('#status').onclick = (e) => {
+  if (!e.target.closest('a')) message('');
+};
 function setCatalog(posts) {
   catalog = new Map(posts.map((p) => [p.slug, p]));
   showTopics();
@@ -164,7 +198,7 @@ function setCatalog(posts) {
     $('#slug').readOnly = false;
   }
   $('#existing').value = active?.target || '';
-  $('#account').textContent = GitHub.connected ? '退出登录' : loginAttempt ? '取消登录' : '使用 GitHub 登录';
+  $('#account').textContent = GitHub.connected ? '退出登录' : loginAttempt ? '取消登录' : 'GitHub 登录';
   $('#account').classList.toggle('active', GitHub.connected);
   if (active?.loaded) fill();
   else updateList();
@@ -173,8 +207,8 @@ function updateList() {
   const q = $('#find').value.trim().toLowerCase();
   $('#list').replaceChildren();
   const selected = library.filter((v) => v.checked);
-  $('#publish').textContent = '发布 (' + selected.length + ')';
-  $('#publish').disabled = busy || !selected.length;
+  $('#publish').textContent = selected.length ? '发布 (' + selected.length + ')' : '发布';
+  $('#publish').disabled = busy || (!selected.length && !active?.loaded);
   $('#select').setAttribute('aria-pressed', !!active?.checked);
   $('#select').textContent = active?.checked ? '取消勾选' : '勾选本文';
   const current = saved(active);
@@ -191,19 +225,27 @@ function updateList() {
       const choose = node('input', '');
       choose.type = 'checkbox';
       choose.checked = f.checked;
-      choose.setAttribute('aria-label', '选择 ' + f.path);
+      const checkLabel = node('label', '勾选');
+      checkLabel.append(choose);
+      choose.setAttribute('aria-label', '选择 ' + (f.title || f.defaultTitle || f.path));
       choose.onchange = () => {
         f.checked = choose.checked;
         updateList();
       };
       const button = node('button', '');
       if (active === f) button.setAttribute('aria-current', 'true');
-      button.append(node('strong', f.title || f.name));
+      button.append(node('strong', f.title || f.defaultTitle || f.name));
       const info = node('small', '');
-      info.append(node('span', f.path), node('span', old ? '匹配已有文章' : '未发布'));
+      info.textContent = [
+        sectionFor(f, old) === 'blog' ? 'Blog' : 'Notes',
+        topicFor(f, old),
+        old ? '更新' : '草稿',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       button.append(info);
       button.onclick = () => openDoc(f);
-      line.append(choose, button);
+      line.append(checkLabel, button);
       $('#list').append(line);
     }
   if (mode === 'live' || mode === 'all')
@@ -224,8 +266,8 @@ function updateList() {
             .join(' · ')
         )
       );
-      const button = node('button', '撤回', 'remove');
-      button.onclick = () => review(post.slug);
+      const button = node('button', '编辑', 'remote-edit');
+      button.onclick = () => editPublished(post);
       row.append(link, button);
       $('#list').append(row);
     }
@@ -239,29 +281,26 @@ function chooseFiles(files) {
     message('未找到 Markdown 文件。');
     return;
   }
-  session++;
-  images = new Map(allowed.filter((i) => supported.test(i.name)).map((i) => [pathOf(i), i]));
-  library = docs.map((file) => ({
+  const resources = new Map(
+    allowed
+      .filter(
+        (i) => supported.test(i.name) || /\.(mp4|webm|pdf|zip|docx?|xlsx?|pptx?|csv|txt)$/i.test(i.name)
+      )
+      .map((i) => [pathOf(i), i])
+  );
+  const incoming = docs.map((file) => ({
+    files: resources,
     file,
     name: file.name.replace(/\.[^.]+$/, ''),
     path: pathOf(file),
     checked: false,
   }));
-  mode = 'all';
-  $('#find').value = '';
-  $('#source').textContent =
-    (library[0].path.includes('/') ? library[0].path.split('/')[0] : '本地文件') +
-    ' · ' +
-    library.length +
-    ' 篇';
-  openDoc(library[0], true);
-  if (mobile.matches) panels('library', library.length > 1);
+  addDocuments(incoming);
+  if (mobile.matches) panels('library', incoming.length > 1);
 }
 for (const [btn, input] of [
   ['#folder', '#directory'],
   ['#import', '#files'],
-  ['#pick', '#files'],
-  ['#pickFolder', '#directory'],
 ]) {
   $(btn).onclick = () => $(input).click();
   $(input).onchange = (e) => {
@@ -271,20 +310,28 @@ for (const [btn, input] of [
 }
 window.ondragover = (e) => {
   e.preventDefault();
-  $('#empty').classList.add('over');
+  $('#editor').classList.add('over');
 };
-window.ondragleave = () => $('#empty').classList.remove('over');
+window.ondragleave = () => $('#editor').classList.remove('over');
 window.ondrop = (e) => {
   e.preventDefault();
-  $('#empty').classList.remove('over');
-  if (!busy && !$('dialog[open]')) chooseFiles([...e.dataTransfer.files]);
+  $('#editor').classList.remove('over');
+  if (busy || $('dialog[open]')) return;
+  const files = [...e.dataTransfer.files];
+  if (!files.length) return;
+  if (files.some((f) => /\.(md|markdown)$/i.test(f.name))) chooseFiles(files);
+  else files.forEach(insertFile);
 };
 for (const k of ['title', 'topic', 'tags', 'slug', 'section', 'description'])
   $('#' + k).oninput = (e) => {
+    changed();
     active[k] = e.target.value.trim();
+    if (k === 'section' && active.fresh)
+      active.defaultTitle = active.section === 'blog' ? '未命名博客' : '未命名笔记';
     fill();
   };
 $('#existing').onchange = (e) => {
+  changed();
   if (!active.target) active.original = active.slug;
   active.target = e.target.value;
   active.slug = active.target || active.original;
@@ -324,7 +371,7 @@ async function login(callback) {
     else message(err.message, err.link, err.label);
   } finally {
     loginAttempt = null;
-    $('#account').textContent = GitHub.connected ? '退出登录' : '使用 GitHub 登录';
+    $('#account').textContent = GitHub.connected ? '退出登录' : 'GitHub 登录';
   }
 }
 $('#account').onclick = () => {
@@ -375,7 +422,7 @@ async function monitor(head) {
   }
   message('已提交，暂未确认上线。', jobs);
 }
-async function submit(entries, remove) {
+async function submit(entries, remove, batch) {
   busy = true;
   watch++;
   $('#space').inert = true;
@@ -383,6 +430,8 @@ async function submit(entries, remove) {
   message('正在提交…');
   try {
     const result = await GitHub.publish(entries, remove, message);
+    if (!remove) for (const f of batch) f.dirty = false;
+    if (!active?.dirty) $('#draftStatus').textContent = '';
     for (const f of library) f.checked = false;
     mode = remove ? 'all' : 'live';
     $('#find').value = '';
@@ -405,6 +454,7 @@ async function review(removeId = '') {
   if (!GitHub.connected) return login(() => review(removeId));
   const id = ++reviewId;
   const batch = library.filter((f) => f.checked);
+  if (!batch.length && !removeId) batch.push(active);
   const verb = removeId ? '撤回' : '发布';
   const chosen = $('#chosen'),
     confirm = $('#confirm');
@@ -419,6 +469,7 @@ async function review(removeId = '') {
   try {
     if (!removeId) await Promise.all(batch.map(load));
     if (!dialog.open || id !== reviewId) return;
+    if (!removeId) for (const f of batch) if (f.loaded) renderMarkdown(f);
     chosen.replaceChildren();
     if (removeId && !catalog.has(removeId)) throw Error('文章已不在仓库中。');
     if (!removeId && batch.some((f) => f.failed)) throw Error('存在读取失败的文件，请重新选择。');
@@ -445,7 +496,7 @@ async function review(removeId = '') {
               '主题 · ' + (post.topic || '未分类'),
               ...post.tags.map((t) => '#' + t),
               post.cover ? '含封面' : '',
-              '正文图片 ' + (assets.size - Number(assets.has(post.cover))) + ' 张',
+              '正文资源 ' + (assets.size - Number(assets.has(post.cover))) + ' 个',
             ]
               .filter(Boolean)
               .join('   ')
@@ -458,6 +509,10 @@ async function review(removeId = '') {
           item.append(previous);
         }
         for (const file of new Set(assets.values())) {
+          if (!supported.test(file.name)) {
+            item.append(node('small', file.name));
+            continue;
+          }
           const image = new Image();
           image.src = URL.createObjectURL(file);
           image.alt = file.name;
@@ -465,14 +520,14 @@ async function review(removeId = '') {
           item.append(image);
         }
         if (missing.length)
-          item.append(node('small', '以下图片未载入，将略过 · ' + missing.join('、'), 'error'));
+          item.append(node('small', '以下资源未载入，将略过 · ' + missing.join('、'), 'error'));
       }
       chosen.append(item);
     }
     confirm.disabled = !entries.length;
     dialog.onclose = () => {
       previews.forEach((url) => URL.revokeObjectURL(url));
-      if (dialog.returnValue === 'ok') submit(entries, !!removeId);
+      if (dialog.returnValue === 'ok') submit(entries, !!removeId, batch);
     };
   } catch (e) {
     chosen.append(node('p', e.message, 'error'));

@@ -1,7 +1,7 @@
 'use strict';
-const writer = $('#writer');
+
 const bodyInput = $('#draftBody');
-const iconNames = ['星球', '闪电', '火焰', '花朵', '眼睛', '耳机'];
+const iconNames = ['星球', '闪电', '火焰', '花朵', '眼睛', '耳机', '船长'];
 
 function showImage(img, source) {
   if (img.mediaSource === source) return;
@@ -18,7 +18,10 @@ function coverSource(file, previous) {
 function renderMedia(f, previous) {
   const icon = f.icon ?? previous?.icon;
   const cover = coverSource(f.cover, previous);
-  showImage($('#previewIcon'), storyIcons.includes(icon) ? '../media/' + icon + '.svg' : null);
+  showImage(
+    $('#previewIcon'),
+    storyIcons.includes(icon) ? '../media/' + icon + (icon === 'captain' ? '.png' : '.svg') : null
+  );
   showImage($('#previewCover'), cover);
   showImage($('#coverThumb'), cover);
   $('#pickCover span').textContent = cover ? '更换封面' : '＋ 选择封面';
@@ -32,10 +35,11 @@ for (const [i, icon] of storyIcons.entries()) {
   b.dataset.icon = icon;
   b.setAttribute('aria-label', iconNames[i]);
   const img = new Image();
-  img.src = '../media/' + icon + '.svg';
+  img.src = '../media/' + icon + (icon === 'captain' ? '.png' : '.svg');
   img.alt = '';
   b.append(img);
   b.onclick = () => {
+    changed();
     active.icon = b.getAttribute('aria-pressed') === 'true' ? '' : icon;
     fill();
   };
@@ -48,16 +52,17 @@ function pickImage(button, input, onSelect) {
     e.target.value = '';
     for (const file of files) {
       if (supported.test(file.name)) onSelect(file);
-      else if (writer.open) $('#draftStatus').textContent = '不支持的图片格式';
       else message('不支持的图片格式');
     }
   };
 }
 pickImage('#pickCover', '#coverFile', (file) => {
+  changed();
   active.cover = file;
   fill();
 });
 $('#clearCover').onclick = () => {
+  changed();
   active.cover = null;
   fill();
 };
@@ -65,7 +70,7 @@ $('#clearCover').onclick = () => {
 function entryFrom(draft, title, body, cover, attachments) {
   const name = draft.name;
   const meta = {
-    title: title.trim() || '未命名博客',
+    title: title.trim() || draft.defaultTitle || '未命名文章',
     section: sectionFor(draft, saved(draft)),
     slug: draft.slug || name,
     topic: topicFor(draft, saved(draft)),
@@ -84,33 +89,73 @@ function entryFrom(draft, title, body, cover, attachments) {
     attachments,
     icon: meta.icon,
     draftId: draft.draftId,
+    files: draft.files,
     checked: draft.checked ?? false,
     target: draft.target,
     original: draft.original,
   };
 }
-function previewEntry(entry, previous) {
-  const index = library.indexOf(previous);
-  if (index >= 0) library[index] = entry;
-  else library.unshift(entry);
+
+function changed() {
+  active.dirty = true;
+  active.version = (active.version || 0) + 1;
+  $('#draftStatus').textContent = '未保存';
+}
+window.addEventListener('beforeunload', (event) => {
+  if (library.some((f) => f.dirty)) {
+    event.preventDefault();
+    event.returnValue = true;
+  }
+});
+function addDocuments(entries) {
+  if (active?.fresh && !active.dirty && !active.checked && !active.draftId && !saved(active))
+    library = library.filter((f) => f !== active);
+  library.unshift(...entries);
   mode = 'all';
   $('#find').value = '';
-  $('#source').textContent = '本地文稿 · ' + library.length + ' 篇';
-  openDoc(entry);
+  return openDoc(entries[0]);
 }
-async function saveLocal(entry) {
-  const status = writer.open ? (text) => ($('#draftStatus').textContent = text) : message;
+function compose(section) {
+  const name = section + '-' + Date.now();
+  const title = section === 'blog' ? '未命名博客' : '未命名笔记';
+  addDocuments([
+    {
+      file: new File(['---\ntitle: ' + title + '\nsection: ' + section + '\n---\n'], name + '.md'),
+      name,
+      path: name + '.md',
+      fresh: true,
+      section,
+    },
+  ]);
+}
+$('#newBlog').onclick = () => compose('blog');
+$('#newNote').onclick = () => compose('notes');
+function snapshot() {
+  return entryFrom(active, active.title, active.body, active.cover, active.attachments);
+}
+$('#save').onclick = async () => {
+  const f = active,
+    version = f?.version;
+  if (!f?.loaded) return;
+  f.draftId ??= crypto.randomUUID();
   try {
-    await drafts.save(entry);
-    status('已保存到本地草稿');
-  } catch (e) {
-    status('草稿保存失败 · ' + e.message);
+    await drafts.save(snapshot());
+    if (f.version === version) {
+      f.dirty = false;
+      if (active === f) $('#draftStatus').textContent = '已保存到本地';
+    }
+  } catch (err) {
+    message('草稿保存失败 · ' + err.message);
   }
-}
-$('#meta .save-local').onclick = () => {
-  active.draftId ??= crypto.randomUUID();
-  saveLocal(entryFrom(active, active.title, active.body, active.cover, active.attachments));
 };
+function download() {
+  const file = snapshot().file;
+  const a = node('a', '');
+  a.href = URL.createObjectURL(file);
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 $('#drafts').onclick = async () => {
   const dialog = $('#draftList');
   const list = $('#savedDrafts');
@@ -118,16 +163,18 @@ $('#drafts').onclick = async () => {
   try {
     const savedEntries = await drafts.list();
     if (!savedEntries.length) list.append(node('p', '暂无本地草稿'));
-    for (const { title, entry, updated, id } of savedEntries.sort((a, b) => b.updated - a.updated)) {
+    for (const { title, entry, updated, id, history = [] } of savedEntries.sort(
+      (a, b) => b.updated - a.updated
+    )) {
       const row = node('div', '');
       const read = node('button', title);
       read.append(node('small', new Date(updated).toLocaleString()));
       read.onclick = () => {
         dialog.close();
-        previewEntry(
-          entry,
-          library.find((item) => item.draftId === id)
-        );
+        const prior = library.find((item) => item.draftId === id);
+        if (prior?.dirty) entry.draftId = crypto.randomUUID();
+        else if (prior) library.splice(library.indexOf(prior), 1);
+        addDocuments([entry]);
       };
       const remove = node('button', '删除');
       remove.onclick = async () => {
@@ -140,6 +187,19 @@ $('#drafts').onclick = async () => {
         }
       };
       row.append(read, remove);
+      if (history.length) {
+        const versions = node('details', '');
+        versions.append(node('summary', '历史版本 (' + history.length + ')'));
+        for (const backup of history) {
+          const restore = node('button', '恢复副本 · ' + new Date(backup.updated).toLocaleString());
+          restore.onclick = () => {
+            dialog.close();
+            addDocuments([{ ...backup.entry, draftId: crypto.randomUUID() }]);
+          };
+          versions.append(restore);
+        }
+        row.append(versions);
+      }
       list.append(row);
     }
   } catch (e) {
@@ -148,57 +208,56 @@ $('#drafts').onclick = async () => {
   dialog.showModal();
 };
 
-function compose(previous) {
-  const draft = previous || { name: 'blog-' + Date.now(), section: 'blog' };
-  draft.draftId ??= crypto.randomUUID();
-  const attachments = new Map(draft.attachments);
-  let cover = draft.cover;
-  $('#writerTitle').textContent = previous ? '编辑正文' : '写博客';
-  $('#draftTitle').value = draft.title || '';
-  bodyInput.value = draft.body || '';
-  $('#emoji').hidden = true;
-  $('#draftStatus').textContent = '';
-  countWords();
-  function showCover(file) {
-    cover = file;
-    const source = coverSource(cover, saved(draft));
-    showImage($('#writerCover img'), source);
-    $('#writerCover span').textContent = source ? '更换封面' : '＋ 添加封面';
-    $('#removeDraftCover').hidden = !source;
-  }
-  showCover(cover);
-  pickImage('#writerCover', '#writerFile', showCover);
-  $('#removeDraftCover').onclick = () => showCover(null);
-  function insert(file) {
-    const key = 'photo-' + crypto.randomUUID() + '.' + file.name.split('.').pop().toLowerCase();
-    attachments.set(key, file);
-    insertText('![图片](' + key + ')\n\n', '', '', true);
-  }
-  pickImage('#imageTool', '#insertImage', insert);
-  bodyInput.onpaste = (e) => {
-    const pictures = [...e.clipboardData.files].filter((f) => supported.test(f.name));
-    if (pictures.length) {
-      e.preventDefault();
-      pictures.forEach(insert);
+async function editPublished(post) {
+  const current = library.find((f) => saved(f) === post && f.loaded);
+  if (current) return openDoc(current);
+  const base = new URL(urlFor(post), location.href);
+  const get = async (name) => {
+    const res = await fetch(new URL(name, base), { cache: 'no-store' });
+    if (!res.ok) throw Error('无法读取 ' + name);
+    return res;
+  };
+  message('正在读取已发布文章…');
+  try {
+    const { html } = await (await get('article.json')).json();
+    const root = document.createElement('template');
+    root.innerHTML = html;
+    const attachments = new Map();
+    for (const el of root.content.querySelectorAll('img,video,a[download]')) {
+      const key = el.tagName === 'A' ? 'href' : 'src';
+      const url = new URL(el.getAttribute(key), base);
+      const name = url.pathname.split('/').pop();
+      if (!/^(?:file|image)-\d+\.[a-z0-9]+$/.test(name) || url.href !== new URL(name, base).href)
+        throw Error('资源地址不匹配');
+      if (!attachments.has(name)) {
+        const blob = await (await get(name)).blob();
+        attachments.set(name, new File([blob], el.download || name, { type: blob.type }));
+      }
+      el.setAttribute(key, name);
     }
-  };
-  const entry = () => entryFrom(draft, $('#draftTitle').value, bodyInput.value, cover, attachments);
-  $('#writer .save-local').onclick = () => saveLocal(entry());
-  $('#downloadDraft').onclick = () => {
-    const file = entry().file;
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(file);
-    link.download = file.name;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-  };
-  writer.returnValue = '';
-  writer.onclose = () => {
-    showImage($('#writerCover img'), null);
-    if (writer.returnValue === 'preview') previewEntry(entry(), previous);
-  };
-  writer.showModal();
+    const md = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced', emDelimiter: '*' });
+    md.use(turndownPluginGfm.gfm);
+    md.addRule('math', {
+      filter: (n) => n.matches('span.tex-block,span.tex-inline'),
+      replacement: (_, n) =>
+        n.matches('.tex-block') ? '\n\n$$\n' + n.textContent + '\n$$\n\n' : '$' + n.textContent + '$',
+    });
+    md.addRule('video', { filter: 'video', replacement: (_, n) => '[视频](' + n.getAttribute('src') + ')' });
+    md.addRule('refs', {
+      filter: (n) => n.matches('sup:has(a[id^="fnref"])'),
+      replacement: (_, n) => '[^' + n.firstChild.getAttribute('href').split('#fn')[1] + ']',
+    });
+    md.addRule('footnotes', {
+      filter: (n) => n.matches('li[id^="fn"]'),
+      replacement: (c, n) => '\n\n[^' + n.id.slice(2) + ']: ' + c.trim().replace(/\n/g, '\n    ') + '\n\n',
+    });
+    for (const a of root.content.querySelectorAll('li[id^="fn"] a[href*="#fnref"]')) a.remove();
+    for (const hr of root.content.querySelectorAll('hr:has(+ section)')) hr.remove();
+    const draft = { ...post, name: post.slug, target: post.slug, draftId: crypto.randomUUID() };
+    const entry = entryFrom(draft, post.title, md.turndown(root.innerHTML), undefined, attachments);
+    await addDocuments([entry]);
+    message('已从发布内容还原 Markdown，请核对排版。');
+  } catch (e) {
+    message('打开失败 · ' + e.message);
+  }
 }
-$('#cancelDraft').onclick = () => writer.close('cancel');
-$('#write').onclick = $('#newBlog').onclick = () => compose();
-$('#edit').onclick = () => compose(active);

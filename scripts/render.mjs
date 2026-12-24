@@ -29,13 +29,15 @@ export function article(html, slug) {
   const url = '/posts/' + encodeURIComponent(slug) + '/';
   const cleaned = sanitize(html, {
     allowedTags:
-      'p span br h1 h2 h3 h4 h5 h6 strong em del s blockquote pre code ul ol li a img table thead tbody tr th td hr'.split(
+      'p span br h1 h2 h3 h4 h5 h6 strong em del s blockquote pre code ul ol li a img table thead tbody tr th td hr video section sup'.split(
         ' '
       ),
     allowedClasses: { span: ['tex-block', 'tex-inline'] },
     allowedAttributes: {
       span: ['class'],
-      a: ['href', 'rel'],
+      a: ['href', 'rel', 'id', 'download'],
+      li: ['id'],
+      video: ['src', 'preload', 'controls'],
       img: ['src', 'alt', 'loading'],
       ol: ['start'],
       code: ['class'],
@@ -48,10 +50,22 @@ export function article(html, slug) {
         images.add(src);
         return { tagName: tag, attribs: { src: url + src, alt: alt || '', loading: 'lazy' } };
       },
-      a: (tag, { href = '' }) => ({
-        tagName: tag,
-        attribs: { href: /^(https?:\/\/|mailto:)/i.test(href) ? href : '', rel: 'noreferrer' },
-      }),
+      video: (tag, { src }) => {
+        if (!/^file-\d+\.(mp4|webm)$/.test(src)) return { tagName: 'span', attribs: {} };
+        images.add(src);
+        return { tagName: tag, attribs: { src: url + src, controls: '', preload: 'metadata' } };
+      },
+      li: (tag, { id }) => ({ tagName: tag, attribs: /^fn\d+$/.test(id) ? { id } : {} }),
+      a: (tag, { href = '', id, download }) => {
+        if (/^file-\d+\.(pdf|zip|docx?|xlsx?|pptx?|csv|txt)$/.test(href)) {
+          images.add(href);
+          return { tagName: tag, attribs: { href: url + href, download: download || href } };
+        }
+        const attribs = { href: /^(https?:\/\/|mailto:)/i.test(href) ? href : '', rel: 'noreferrer' };
+        if (/^#fn(?:ref)?\d+(?::\d+)?$/.test(href)) attribs.href = url + href;
+        if (/^fnref\d+(?::\d+)?$/.test(id)) attribs.id = id;
+        return { tagName: tag, attribs };
+      },
     },
   });
   const body = cleaned
@@ -72,5 +86,5 @@ export function article(html, slug) {
     .replaceAll('&amp;', '&')
     .replace(/\s+/g, ' ')
     .trim();
-  return { body, plain, images, toc: toc.join('') };
+  return { cleaned, body, plain, images, toc: toc.join('') };
 }

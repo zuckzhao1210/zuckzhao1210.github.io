@@ -13,7 +13,7 @@ for (const page of [...pages, 'admin/index.html']) {
   await writeFile(
     path,
     html.replace(
-      /(?:src|href)="(?:content\.js|navigation\.js|home\.js|scroll\.js|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
+      /(?:src|href)="(?:content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
       (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
     )
   );
@@ -27,10 +27,32 @@ await copyFile('node_modules/katex/LICENSE', out + '/katex/LICENSE.txt');
 await copyFile('node_modules/katex/dist/katex.min.js', out + '/admin/vendor/katex.min.js');
 await copyFile('node_modules/@mdit/plugin-tex/dist/cdn.umd.js', out + '/admin/vendor/tex.js');
 await copyFile('node_modules/@mdit/plugin-tex/LICENSE', out + '/admin/vendor/tex.LICENSE.txt');
-for (const name of ['markdown-it', 'js-yaml']) {
+for (const name of ['markdown-it', 'js-yaml', 'markdown-it-footnote']) {
   await copyFile(`node_modules/${name}/dist/${name}.min.js`, `${out}/admin/vendor/${name}.min.js`);
   await copyFile(`node_modules/${name}/LICENSE`, `${out}/admin/vendor/${name}.LICENSE.txt`);
 }
+for (const name of ['turndown', 'turndown-plugin-gfm', 'lucide-static']) {
+  await copyFile('node_modules/' + name + '/LICENSE', out + '/admin/vendor/' + name + '.LICENSE.txt');
+  if (name !== 'lucide-static')
+    await copyFile('node_modules/' + name + '/dist/' + name + '.js', out + '/admin/vendor/' + name + '.js');
+}
+const symbols = [];
+for (const name of 'panel-left save sliders-horizontal feather notebook-pen file-up folder-open history maximize anchor undo-2 redo-2 eraser heading bold italic strikethrough list list-tree quote minus code-xml brackets image video smile link sigma table paperclip ellipsis download'.split(
+  ' '
+)) {
+  const svg = await read('node_modules/lucide-static/icons/' + name + '.svg');
+  symbols.push(
+    '<symbol id="' +
+      name +
+      '" viewBox="0 0 24 24">' +
+      svg.slice(svg.indexOf('>', svg.indexOf('<svg')) + 1, svg.indexOf('</svg>')) +
+      '</symbol>'
+  );
+}
+await writeFile(
+  out + '/admin/vendor/icons.svg',
+  '<svg xmlns="http://www.w3.org/2000/svg">' + symbols.join('') + '</svg>'
+);
 await copyFile('node_modules/highlight.js/styles/github-dark.css', out + '/code.css');
 await copyFile('node_modules/highlight.js/LICENSE', out + '/highlight.LICENSE.txt');
 const source = process.env.POSTS_DIR || 'published';
@@ -43,7 +65,9 @@ for (const post of catalog) {
   if (!validSlug(slug)) throw Error('Invalid article ID');
   const dir = out + '/posts/' + slug;
   await mkdir(dir);
-  const icon = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones'].includes(post.icon) ? post.icon : '';
+  const icon = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones', 'captain'].includes(post.icon)
+    ? post.icon
+    : '';
   let cover = '';
   if (/^cover\.(?:png|webp|gif|jpe?g|avif)$/.test(post.cover)) {
     await copyFile(source + '/' + slug + '/' + post.cover, dir + '/' + post.cover);
@@ -86,13 +110,15 @@ for (const post of catalog) {
       /<main[\s\S]*?<\/main>/,
       () => `<main id="top" data-page="post" data-section="${section}"><div class="wrap page">
  <div class="page-head"><a class="mono" href="${section}.html">${section === 'blog' ? 'Blog' : 'Notes'}</a>
- ${icon ? '<img class="story-icon" src="media/' + icon + '.svg" alt="">' : ''}<h1>${escape(title)}</h1>
+ ${icon ? '<img class="story-icon" src="media/' + icon + (icon === 'captain' ? '.png' : '.svg') + '" alt="">' : ''}<h1>${escape(title)}</h1>
  ${post.description ? '<p class="story-summary">' + escape(post.description) + '</p>' : ''}
  ${cover ? '<img class="story-cover" src="' + escape(cover) + '" alt="">' : ''}</div>
  <div class="read-grid"><aside><time class="mono">${escape(date)}</time><div>${metadata}</div><nav aria-label="Contents">${rendered.toc}</nav></aside>
  <article class="markdown">${rendered.body}</article></div></div></main>`
     );
   await writeFile(dir + '/index.html', html);
+  // Reopen only published content, before syntax highlighting and KaTeX expand it.
+  await writeFile(dir + '/article.json', JSON.stringify({ html: rendered.cleaned }));
 }
 for (const [section, posts] of Object.entries(index)) {
   const encoded = JSON.stringify(posts).replaceAll('<', '\\u003c');

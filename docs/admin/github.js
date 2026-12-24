@@ -86,7 +86,7 @@ const GitHub = (() => {
             tree.push({ path: name, mode: '100644', type: 'blob', sha: uploaded.get(file) });
             continue;
           }
-          progress('正在上传图片 · ' + name);
+          progress('正在上传资源 · ' + name);
           const blob = await request('/git/blobs', 'POST', {
             encoding: 'base64',
             content: await base64(file),

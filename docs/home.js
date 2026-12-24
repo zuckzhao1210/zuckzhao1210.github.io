@@ -1,7 +1,7 @@
 (() => {
   const data = window.homepage || {};
   const $ = (selector) => document.querySelector(selector);
-  const icons = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones'];
+  const icons = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones', 'captain'];
   const tabs = [...document.querySelectorAll('[role=tab]')];
 
   function element(tag, text, className) {
@@ -113,7 +113,7 @@
     const image = element('img');
     image.alt = '';
     image.loading = 'lazy';
-    image.src = 'media/' + icon + '.svg';
+    image.src = 'media/' + icon + (icon==='captain'?'.png':'.svg');
     art.append(image);
     return art;
   }

@@ -30,7 +30,7 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
         <a class="back-to-top" href="#top">Back to top <i class="arrow up"></i></a>
       </div>
       <div class="signature wrap" aria-hidden="true">
-        <img src="media/mark.svg" width="36" height="30" alt="" /><span data-name>Portfolio</span>
+        <img src="media/captain.png" width="36" height="36" alt="" /><span data-name>Portfolio</span>
       </div>
       <div class="sunset" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     `;

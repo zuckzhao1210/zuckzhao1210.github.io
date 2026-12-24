@@ -17,33 +17,7 @@
       const { wide } = conditions;
       const distance = wide ? 44 : 21;
 
-      // The path uses the same coordinates as the square chalkboard artwork.
-      const chalk = document.querySelector('.chalk');
-      if (chalk) {
-        const path = chalk.querySelector('path');
-        const dot = chalk.querySelector('.chalk-dot');
-        const length = path.getTotalLength();
-        gsap.set(path, { strokeDasharray: length, strokeDashoffset: length });
-        gsap.set(chalk, { autoAlpha: 1 });
-        const placeDot = (progress) => {
-          const { x, y } = path.getPointAtLength(length * progress);
-          dot.setAttribute('transform', 'translate(' + x + ' ' + y + ')');
-        };
-        placeDot(0);
-        gsap.to(path, {
-          strokeDashoffset: 0,
-          ease: 'none',
-          onUpdate() {
-            placeDot(this.progress());
-          },
-          scrollTrigger: {
-            trigger: '.hero',
-            start: 'top top',
-            end: wide ? 'bottom 46%' : 'bottom 29%',
-            scrub: 0.28,
-          },
-        });
-
+      if (document.querySelector('.hero')) {
         if (wide) {
           gsap.fromTo(
             '.scroll-cue i',
@@ -130,7 +104,6 @@
       return () => {
         resize.disconnect();
         cancelAnimationFrame(frame);
-        chalk?.querySelector('.chalk-dot').removeAttribute('transform');
       };
     }
   );

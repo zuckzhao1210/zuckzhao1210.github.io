@@ -6,11 +6,11 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; connect-src 'self' https://api.github.com https://portfolio-login-zuckzhao1210.zuckzhao1210.workers.dev; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; connect-src 'self' https://api.github.com https://portfolio-login-zuckzhao1210.zuckzhao1210.workers.dev; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self' blob:; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
     />
     <meta name="robots" content="noindex,nofollow" />
-    <title>Portfolio · Markdown 选稿发布</title>
-    <link rel="icon" href="../media/mark.svg" />
+    <title>Portfolio · 创作中心</title>
+    <link rel="icon" href="../media/captain.png" />
     <link rel="stylesheet" href="studio.css" />
     <link rel="stylesheet" href="../story.css" />
     <link rel="stylesheet" href="writer.css" />
@@ -19,6 +19,9 @@
     <script defer src="vendor/tex.js"></script>
     <script defer src="vendor/katex.min.js"></script>
     <script defer src="vendor/js-yaml.min.js"></script>
+    <script defer src="vendor/markdown-it-footnote.min.js"></script>
+    <script defer src="vendor/turndown.js"></script>
+    <script defer src="vendor/turndown-plugin-gfm.js"></script>
     <script defer src="login.js"></script>
     <script defer src="github.js"></script>
     <script defer src="markdown.js"></script>
@@ -28,56 +31,72 @@
     <script defer src="writer.js"></script>
     <script defer src="format.js"></script>
   </head>
+
   <body>
     <header>
-      <a class="brand" href="../"><img src="../media/mark.svg" width="30" height="25" alt="" />Portfolio</a>
-      <button id="shelf" aria-expanded="true" aria-controls="library">
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
-          <path d="M2 3h16v14H2zM8 3v14" /></svg
-        >文稿库
+      <h1>
+        <a href="../" aria-label="返回主页"><img src="../media/captain.png" alt="" />Markdown 创作中心</a>
+      </h1>
+      <button id="shelf" aria-controls="library" data-icon="panel-left" aria-label="文稿库">
+        <span>文稿库</span>
       </button>
-      <button class="account" id="account">使用 GitHub 登录</button>
-      <div class="push"></div>
-      <button id="options" aria-controls="meta" aria-expanded="true">发布设置</button>
-      <button id="publish" class="dark" disabled>发布 (0)</button>
+      <button id="account">GitHub 登录</button>
+      <button id="save" data-icon="save" aria-label="保存草稿"><span>保存草稿</span></button>
+      <button id="options" aria-controls="meta" data-icon="sliders-horizontal" aria-label="发布设置">
+        <span>发布设置</span>
+      </button>
+      <button id="publish" class="dark" disabled>发布</button>
     </header>
     <div id="status" role="status" hidden></div>
-    <div id="space">
+    <main id="space" class="wrap">
       <aside id="library">
-        <div class="actions">
-          <button id="folder">选择文件夹</button><button id="import">选文件</button>
-          <input id="directory" type="file" webkitdirectory multiple hidden />
-          <input
-            id="files"
-            type="file"
-            accept=".md,.markdown,.png,.jpg,.jpeg,.gif,.webp,.avif"
-            multiple
-            hidden
-          />
+        <img class="port" src="../media/harbor.webp" alt="" />
+        <div class="pair">
+          <button data-icon="feather" id="newBlog">写博客</button
+          ><button data-icon="notebook-pen" id="newNote">写笔记</button>
         </div>
-        <input id="find" aria-label="搜索文件" type="search" placeholder="搜索文件名" />
+        <div class="pair">
+          <button data-icon="file-up" id="import">导入文件</button
+          ><button data-icon="folder-open" id="folder">文件夹</button>
+        </div>
+        <input id="directory" type="file" webkitdirectory multiple hidden /><input
+          id="files"
+          type="file"
+          multiple
+          hidden
+        />
+        <label for="find">搜索文稿</label
+        ><input id="find" aria-label="搜索文稿" type="search" placeholder="标题、主题、标签" />
         <div id="filters">
-          <button data-state="all" aria-pressed="true">全部</button><button data-state="draft">未发布</button
-          ><button data-state="live">已发布</button><button data-state="selected">已勾选</button>
+          <button data-state="all">全部</button><button data-state="draft">草稿</button
+          ><button data-state="selected">已选</button><button data-state="live">已发布</button>
         </div>
         <div id="list"></div>
-        <button id="drafts" type="button">本地草稿</button>
-        <div id="source"></div>
-        <div class="strip"></div>
+        <button id="drafts" data-icon="history">本地草稿与备份</button>
       </aside>
-      <main>
-        <div id="empty">
-          <div class="art"><img src="../media/planet.svg" alt="" width="90" height="90" /></div>
-          <h1>创作中心</h1>
-          <button class="dark" id="pick">选择 Markdown 文件</button><button id="pickFolder">打开文件夹</button
-          ><button id="write">写博客</button>
+      <section id="editor" aria-label="Markdown 编辑器" data-view="edit">
+        <div class="tools">
+          <span id="filename"></span>
+          <div id="views">
+            <button data-view="edit" aria-pressed="true">编辑</button><button data-view="split">分屏</button
+            ><button data-view="read">预览</button>
+          </div>
+          <button id="focus" data-icon="maximize" aria-label="专注模式" aria-pressed="false"></button>
         </div>
-        <div class="tools" hidden>
-          <span id="filename"></span><span class="push"></span>
-          <button id="edit">编辑正文</button>
-          <button id="newBlog">写博客</button><button id="select">勾选本文</button>
-        </div>
-        <div id="panes" hidden>
+        <div id="format" role="group" aria-label="正文格式"></div>
+        <div id="popup" popover></div>
+        <div id="panes">
+          <div id="canvas">
+            <label for="title">标题</label
+            ><input id="title" aria-label="文章标题" placeholder="未命名文章" autocomplete="off" />
+            <label for="draftBody">Markdown 正文</label
+            ><textarea
+              id="draftBody"
+              aria-label="Markdown 正文"
+              placeholder="开始写作…"
+              spellcheck="false"
+            ></textarea>
+          </div>
           <section id="preview" aria-label="阅读预览">
             <div class="kicker"><span id="sectionName"></span><span id="date"></span></div>
             <img class="story-icon" id="previewIcon" alt="" hidden />
@@ -87,75 +106,61 @@
             <img class="story-cover" id="previewCover" alt="" hidden />
             <article></article>
           </section>
-          <section id="meta" aria-label="发布设置">
-            <h2>发布设置</h2>
-            <label
-              >发布到<select id="section">
-                <option value="notes">Notes · 笔记</option>
-                <option value="blog">Blog · 博客</option>
-              </select></label
-            >
-            <label>文章标题<input id="title" autocomplete="off" /></label>
-            <div class="media-field">
-              <div class="field-title">文章封面<button id="clearCover" hidden>移除</button></div>
-              <button id="pickCover" class="pick-cover">
-                <img id="coverThumb" alt="" hidden /><span>＋ 选择封面</span>
-              </button>
-              <input type="file" id="coverFile" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" hidden />
-              <div id="bodyCovers" aria-label="正文配图"></div>
-              <div class="field-title">文章图标</div>
-              <div id="iconChoices" role="group" aria-label="文章图标"></div>
-            </div>
-            <label>摘要<textarea id="description" rows="3" placeholder="自动摘取正文"></textarea></label>
-            <label
-              >主题<input id="topic" placeholder="输入新主题或选择下方已有主题" autocomplete="off"
-            /></label>
-            <div id="topicChoices" role="group" aria-label="已有主题"></div>
-            <label>标签<input id="tags" placeholder="#标签，逗号分隔" autocomplete="off" /></label>
-            <button type="button" class="save-local">保存本地草稿</button>
-            <label>文章 ID<input id="slug" autocomplete="off" /></label>
-            <div id="route"></div>
-            <label
-              >更新已有文章<select id="existing">
-                <option value="">按文章 ID 匹配</option>
-              </select></label
-            >
-            <a id="online" target="_blank" rel="noopener" hidden>查看线上文章 ↗</a>
-            <div class="attachments">
-              <h3>正文图片 <span id="total"></span></h3>
-              <div id="assets"></div>
-            </div>
-            <p id="issue" role="status"></p>
-            <button id="withdraw" hidden>撤回文章</button>
-          </section>
         </div>
-      </main>
-    </div>
-    <dialog id="writer" aria-labelledby="writerTitle">
-      <form method="dialog">
-        <div class="writer-head">
-          <h2 id="writerTitle">写博客</h2>
-          <span id="wordCount"></span>
-        </div>
-        <input id="draftTitle" aria-label="文章标题" placeholder="文章标题" autofocus />
-        <div id="format" role="group" aria-label="正文格式"></div>
-        <input type="file" id="insertImage" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" hidden multiple />
-        <div id="emoji" hidden></div>
-        <textarea id="draftBody" aria-label="Markdown 正文" placeholder="Markdown 正文"></textarea>
-        <div class="writer-media">
-          <button type="button" id="writerCover" class="pick-cover">
-            <img alt="" hidden /><span>＋ 添加封面</span>
+        <footer>
+          <span id="wordCount"></span><span id="draftStatus" role="status"></span
+          ><button id="select"></button>
+        </footer>
+      </section>
+      <aside id="meta" aria-label="发布设置">
+        <h2 data-icon="anchor">发布设置</h2>
+        <label
+          >发布到<select id="section">
+            <option value="notes">Notes · 笔记</option>
+            <option value="blog">Blog · 博客</option>
+          </select></label
+        >
+        <div class="media-field">
+          <div class="field-title">文章封面<button id="clearCover" hidden>移除</button></div>
+          <button id="pickCover" class="pick-cover">
+            <img id="coverThumb" alt="" hidden /><span>＋ 选择封面</span>
           </button>
-          <input type="file" id="writerFile" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" hidden />
-          <button type="button" id="removeDraftCover" hidden>移除封面</button>
-          <span id="draftStatus" role="status"></span>
+          <input type="file" id="coverFile" accept=".png,.jpg,.jpeg,.webp,.gif,.avif" hidden />
+          <div id="bodyCovers" aria-label="正文配图"></div>
+          <div class="field-title">文章图标</div>
+          <div id="iconChoices" role="group" aria-label="文章图标"></div>
         </div>
-        <div class="end">
-          <button type="button" id="downloadDraft">下载 Markdown</button>
-          <button type="button" class="save-local">保存草稿</button>
-          <span class="push"></span>
-          <button type="button" id="cancelDraft">取消</button>
-          <button class="dark" value="preview">预览</button>
+        <label>摘要<textarea id="description" rows="3" placeholder="自动摘取正文"></textarea></label>
+        <label>主题<input id="topic" placeholder="输入或选择主题" autocomplete="off" /></label>
+        <div id="topicChoices" role="group" aria-label="已有主题"></div>
+        <label>标签<input id="tags" placeholder="#标签，逗号分隔" autocomplete="off" /></label>
+
+        <details>
+          <summary>文章地址与更新</summary>
+          <label>文章 ID<input id="slug" autocomplete="off" /></label>
+          <div id="route"></div>
+          <label
+            >更新已有文章<select id="existing">
+              <option value="">按文章 ID 匹配</option>
+            </select></label
+          >
+        </details>
+        <a id="online" target="_blank" rel="noopener" hidden>查看线上文章 ↗</a>
+        <div class="attachments">
+          <h3>正文资源 <span id="total"></span></h3>
+          <div id="assets"></div>
+        </div>
+        <p id="issue" role="status"></p>
+        <button id="withdraw" hidden>撤回文章</button>
+      </aside>
+    </main>
+    <input id="upload" type="file" multiple hidden />
+    <dialog id="insert">
+      <form method="dialog">
+        <h2></h2>
+        <div id="fields"></div>
+        <div class="actions">
+          <button type="button" id="cancelInsert">取消</button><button class="dark">插入</button>
         </div>
       </form>
     </dialog>

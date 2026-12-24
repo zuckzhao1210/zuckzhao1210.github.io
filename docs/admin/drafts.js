@@ -26,14 +26,23 @@ const drafts = (() => {
     if (!entry.loaded) throw Error(entry.issue);
     const attachments = new Map(entry.assets.filter((a) => a.file).map((a) => [a.raw, a.file]));
     const { file, name, path, cover, title, draftId: id } = entry;
-    await transaction('readwrite', (store) =>
-      store.put({
-        id,
-        title,
-        updated: Date.now(),
-        entry: { file, name, path, cover, attachments, draftId: id },
-      })
-    );
+    await transaction('readwrite', (store) => {
+      const prior = store.get(id);
+      prior.onsuccess = () => {
+        const old = prior.result;
+        const history = old
+          ? [{ entry: old.entry, updated: old.updated }, ...(old.history || [])].slice(0, 5)
+          : [];
+        store.put({
+          id,
+          title,
+          updated: Date.now(),
+          history,
+          entry: { file, name, path, cover, attachments, draftId: id },
+        });
+      };
+      return prior;
+    });
   }
   const list = () => transaction('readonly', (store) => store.getAll());
   const remove = (id) => transaction('readwrite', (store) => store.delete(id));
