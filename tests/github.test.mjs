@@ -15,7 +15,10 @@ test('Publish and withdraw replace only selected folders, reject stale branches'
     if (path === '/user') result = { login: 'zuckzhao1210' };
     else if (path.endsWith('/git/ref/heads/main')) result = { object: { sha: head } };
     else if (path.endsWith('/contents/published/index.json')) result = { content: btoa('[]') };
-    else if (path.includes('/git/commits/')) result = { tree: { sha: 'root' } };
+    else if (path.endsWith('/contents/published/test/cover.webp')) {
+      assert.equal(new URL(url).searchParams.get('ref'), head);
+      result = { sha: 'existing-cover' };
+    } else if (path.includes('/git/commits/')) result = { tree: { sha: 'root' } };
     else if (path.endsWith('/git/trees')) {
       if (body.base_tree) {
         staged = body.tree;
@@ -46,6 +49,9 @@ test('Publish and withdraw replace only selected folders, reject stale branches'
     ['published/test', 'published/index.json']
   );
   assert.deepEqual(JSON.parse(staged[1].content), [post]);
+  const updated = { ...post, cover: 'cover.webp' };
+  await api.publish([{ post: updated, html: '<p>更新正文</p>', assets: new Map() }], false, () => {});
+  assert.equal(folder.find((file) => file.path === 'cover.webp').sha, 'existing-cover');
   await api.publish([{ post }], true, () => {});
   assert.equal(staged[0].sha, null);
   assert.deepEqual(JSON.parse(staged[1].content), []);
@@ -54,7 +60,7 @@ test('Publish and withdraw replace only selected folders, reject stale branches'
     api.publish([{ post }], true, () => {}),
     /远端/
   );
-  assert.equal(moves, 2);
+  assert.equal(moves, 3);
   api.disconnect();
   assert.equal(api.connected, false);
 });

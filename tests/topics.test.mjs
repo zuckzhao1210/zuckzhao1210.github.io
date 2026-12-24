@@ -37,3 +37,21 @@ test('New notes may omit a topic, updates preserve it unless cleared', async () 
   const clear = await importNote('topic: ""');
   assert.equal(clear({ topic: '导航' }).topic, '');
 });
+
+test('Publishing defaults to Notes, preserves Blog on update and allows moving sections', async () => {
+  const automatic = await importNote('tags: [随笔]');
+  assert.equal(automatic().section, 'notes');
+  assert.equal(automatic({ section: 'blog' }).section, 'blog');
+  const blog = await importNote('section: blog');
+  assert.equal(blog({ section: 'notes' }).section, 'blog');
+  const notes = await importNote('section: notes');
+  assert.equal(notes({ section: 'blog' }).section, 'notes');
+});
+
+test('Updates inherit the existing cover and support a different article icon', async () => {
+  const prepare = await importNote('icon: flame');
+  const post = prepare({ cover: 'cover.webp', icon: 'planet' });
+  assert.equal(post.icon, 'flame');
+  assert.equal(post.cover, 'cover.webp');
+  assert.equal(prepare().cover, undefined);
+});

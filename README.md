@@ -2,6 +2,18 @@
 
 [主页](https://zuckzhao1210.github.io/) · [文稿管理](https://zuckzhao1210.github.io/admin/) · [部署记录](https://github.com/zuckzhao1210/zuckzhao1210.github.io/actions/workflows/pages.yml)
 
+## 发布博客
+
+在 [写博客](https://zuckzhao1210.github.io/admin/?write=blog) 中填写标题和 Markdown 正文，点击“预览”。可以再点“编辑正文”修改，或在发布设置中选择主题和标签。勾选本文、点击发布，核对栏目和文章 ID 后确认。
+
+也可以导入本地 Markdown，在“发布到”选择 Blog，或在 YAML 中填写 `section: blog`。新导入的文章默认属于 Notes，更新时省略栏目会沿用原设置。两个栏目共用文章 ID，切换栏目时文章地址保持不变。
+
+## 创作中心
+
+- **正文编辑** 支持选中文本后应用格式，使用 Ctrl+B、Ctrl+I、Ctrl+K，或从工具栏插入图片、公式、表格、代码和表情。可直接粘贴截图。提示块支持 Markdown 引用语法，例如首行写 `> [!TIP]`，第二行写 `> 提示内容`。还支持 NOTE、IMPORTANT、WARNING、CAUTION。
+- **封面与图标** 在写作窗口或发布设置中上传封面，也可以点击发布设置中的正文配图缩略图。选择像素图标后会显示在文章标题上方；没有上传封面时，卡片也使用该图标。再次点击选中的图标可取消。更新旧文会保留封面，点击“移除”可取消。封面在不同宽度下会居中裁切。
+- **本地草稿** 点击“保存草稿”或在编辑器按 Ctrl+S 可保存当前文章和已匹配的图片。在同一浏览器的“本地草稿”中继续编辑。清除站点数据会删除草稿。未手动保存的修改在刷新后会丢失。“下载 Markdown”只导出文本和元数据，图片原件请另行保存。
+
 ## 从 Typora 或 Obsidian 发布
 
 1. 在本机保存 Markdown。打开管理页，点“打开文件夹”选择文稿和配图所在的共同目录。单篇纯文字笔记可以直接拖进网页。只选择文件时，配图需一并选中。
@@ -19,6 +31,8 @@
 title: 记录一次性能优化
 slug: profiling-python
 topic: 性能优化
+icon: bolt
+cover: images/profile.png
 tags: [Python, 性能分析]
 date: 2026-01-01
 description: 比较两次采样的耗时
@@ -28,6 +42,8 @@ description: 比较两次采样的耗时
 
 ![结果](images/profile.png)
 ```
+
+可选图标包括 `planet`、`bolt`、`flame`、`flower`、`eye` 和 `phones`。
 
 ## 主题与标签
 

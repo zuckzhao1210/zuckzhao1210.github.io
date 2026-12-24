@@ -53,6 +53,10 @@ function showTopics() {
   }
 }
 function fill() {
+  const section = sectionFor(active, saved(active));
+  $('#section').value = section;
+  $('#sectionName').textContent = section.toUpperCase();
+  renderMedia(active, saved(active));
   $('#heading').textContent = active.title || active.defaultTitle;
   const topic = topicFor(active, saved(active));
   if (active.topic === undefined) $('#topic').value = topic;
@@ -77,13 +81,14 @@ async function openDoc(f, fromImport = false) {
   if (active !== f) return;
   $('#panes').hidden = false;
   $('#select').disabled = false;
-  for (const k of ['title', 'tags', 'slug']) $('#' + k).value = f[k];
+  for (const k of ['title', 'tags', 'slug', 'description']) $('#' + k).value = f[k] || '';
   $('#topic').value = topicFor(f, saved(f));
   showTopics();
   $('#slug').readOnly = !!f.target;
   $('#existing').value = f.target || '';
   $('#issue').textContent = f.issue || '';
   $('#assets').replaceChildren();
+  $('#bodyCovers').replaceChildren();
   $('#total').textContent = f.assets.length;
   for (const url of urls) URL.revokeObjectURL(url);
   urls = [];
@@ -96,13 +101,25 @@ async function openDoc(f, fromImport = false) {
       maxSize: 20,
     });
   }
-  for (const slot of document.querySelectorAll('[data-asset]')) {
+  const coverOptions = new Set();
+  for (const slot of document.querySelectorAll('article [data-asset]')) {
     const a = f.assets[slot.dataset.asset];
     if (a.file) {
       const img = new Image();
       img.alt = a.alt;
       img.src = URL.createObjectURL(a.file);
       urls.push(img.src);
+      if (!coverOptions.has(a.file)) {
+        coverOptions.add(a.file);
+        const button = node('button', '');
+        button.setAttribute('aria-label', '设为封面 · ' + a.raw);
+        button.append(img.cloneNode());
+        button.onclick = () => {
+          f.cover = a.file;
+          fill();
+        };
+        $('#bodyCovers').append(button);
+      }
       slot.replaceWith(img);
     } else {
       slot.className = 'missing';
@@ -111,6 +128,7 @@ async function openDoc(f, fromImport = false) {
     $('#assets').append(node('p', (a.file ? '已匹配 · ' : '未载入 · ') + a.raw, a.file ? '' : 'missing'));
   }
   if (!f.assets.length) $('#assets').append(node('p', '无图片'));
+  decorateStory($('article'));
   $('#preview').scrollTop = 0;
   fill();
 }
@@ -199,7 +217,12 @@ function updateList() {
       link.rel = 'noopener';
       link.append(
         node('strong', post.title),
-        node('small', [post.date, post.topic, '已发布'].filter(Boolean).join(' · '))
+        node(
+          'small',
+          [post.date, post.section === 'blog' ? 'Blog' : 'Notes', post.topic, '已发布']
+            .filter(Boolean)
+            .join(' · ')
+        )
       );
       const button = node('button', '撤回', 'remove');
       button.onclick = () => review(post.slug);
@@ -256,7 +279,7 @@ window.ondrop = (e) => {
   $('#empty').classList.remove('over');
   if (!busy && !$('dialog[open]')) chooseFiles([...e.dataTransfer.files]);
 };
-for (const k of ['title', 'topic', 'tags', 'slug'])
+for (const k of ['title', 'topic', 'tags', 'slug', 'section', 'description'])
   $('#' + k).oninput = (e) => {
     active[k] = e.target.value.trim();
     fill();
@@ -407,7 +430,12 @@ async function review(removeId = '') {
       if (seen.has(post.slug)) throw Error('本批文章 ID 重复，请分别设置不同的文章 ID。');
       seen.add(post.slug);
       const item = node('div', (removeId ? '撤回' : old ? '更新' : '新增') + ' · ' + post.title);
-      item.append(node('small', '/posts/' + post.slug + '/ · ' + post.date));
+      item.append(
+        node(
+          'small',
+          (post.section === 'blog' ? 'Blog' : 'Notes') + ' · /posts/' + post.slug + '/ · ' + post.date
+        )
+      );
       if (old && !removeId) item.append(node('small', '将替换《' + old.title + '》', 'error'));
       if (!removeId) {
         item.append(
@@ -416,11 +444,20 @@ async function review(removeId = '') {
             [
               '主题 · ' + (post.topic || '未分类'),
               ...post.tags.map((t) => '#' + t),
-              '图片 ' + assets.size + ' 张',
-            ].join('   ')
+              post.cover ? '含封面' : '',
+              '正文图片 ' + (assets.size - Number(assets.has(post.cover))) + ' 张',
+            ]
+              .filter(Boolean)
+              .join('   ')
           )
         );
-        for (const file of assets.values()) {
+        if (post.cover && !assets.has(post.cover)) {
+          const previous = new Image();
+          previous.alt = '保留原封面';
+          previous.src = urlFor(post) + post.cover;
+          item.append(previous);
+        }
+        for (const file of new Set(assets.values())) {
           const image = new Image();
           image.src = URL.createObjectURL(file);
           image.alt = file.name;

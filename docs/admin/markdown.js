@@ -1,5 +1,6 @@
 const today = new Date().toLocaleDateString('sv-SE');
 const supported = /\.(?:png|jpe?g|gif|webp|avif)$/i;
+const storyIcons = ['planet', 'bolt', 'flame', 'flower', 'eye', 'phones'];
 function splitTags(raw) {
   return (Array.isArray(raw) ? raw : String(raw || '').split(/[,，]/))
     .map((v) => String(v).trim().replace(/^#+/, '').trim())
@@ -9,6 +10,7 @@ function pathOf(f) {
   return f.webkitRelativePath || f.name;
 }
 function resolveImage(raw, f) {
+  if (f.attachments?.has(raw)) return f.attachments.get(raw);
   let p;
   try {
     p = decodeURIComponent(raw.split(/[?#]/)[0]).replaceAll('\\', '/');
@@ -51,12 +53,19 @@ function load(f) {
       const heading = body.match(/^\s*#\s+([^\n]+)/);
       f.defaultTitle = String(config.title || heading?.[1] || f.name);
       f.title = f.defaultTitle;
+      if (['blog', 'notes'].includes(config.section)) f.section = config.section;
       f.topic = typeof config.topic === 'string' ? config.topic.trim() : undefined;
       f.tags = splitTags(config.tags).join(', ');
       f.slug = slugify(config.slug || f.name);
       f.date = String(config.date || today);
       f.description = typeof config.description === 'string' ? config.description : '';
-      f.body = heading ? body.slice(heading[0].length) : body;
+      if (storyIcons.includes(config.icon) || config.icon === '') f.icon = config.icon;
+      if (typeof config.cover === 'string' && config.cover && f.cover === undefined) {
+        const file = resolveImage(config.cover, f);
+        if (file && supported.test(file.name)) f.cover = file;
+        else f.issue = '未找到封面图片 · ' + config.cover;
+      }
+      f.body = heading && heading[1].trim() === f.defaultTitle.trim() ? body.slice(heading[0].length) : body;
       f.assets = [];
       const renderer = window.markdownit({ html: false });
       // Keep plain TeX in the stored HTML. The preview and static build each typeset it once.
@@ -111,6 +120,9 @@ function slugify(name) {
       .replace(/^-+|-+$/g, '') || 'note'
   );
 }
+function sectionFor(f, old) {
+  return (f.section ?? old?.section) === 'blog' ? 'blog' : 'notes';
+}
 function topicFor(f, old) {
   // An omitted topic preserves the published one. An explicit empty string clears it.
   return f.topic ?? old?.topic ?? '';
@@ -143,9 +155,18 @@ function prepare(f, old) {
     slug,
     title: f.title || f.defaultTitle,
     date: old?.date || f.date || today,
+    section: sectionFor(f, old),
     topic: topicFor(f, old),
     tags: splitTags(f.tags),
     description: f.description || '',
   };
+  const icon = f.icon ?? old?.icon;
+  if (storyIcons.includes(icon)) post.icon = icon;
+  if (f.cover) {
+    post.cover = 'cover.' + f.cover.name.split('.').pop().toLowerCase();
+    assets.set(post.cover, f.cover);
+  } else if (f.cover === undefined && old?.cover) {
+    post.cover = old.cover;
+  }
   return { post, html: box.innerHTML, assets, missing };
 }

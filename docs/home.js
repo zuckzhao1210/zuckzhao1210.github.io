@@ -33,7 +33,8 @@
     a.append(element('i', '', 'arrow'));
     return a;
   }
-  for (const type of ['projects', 'notes']) {
+  const types = ['projects', 'notes', 'blog'];
+  for (const type of types) {
     const ids = new Set();
     groups[type] = (data[type] || [])
       .filter((i) => i.title)
@@ -62,10 +63,11 @@
     .filter(Boolean)
     .map((name) => ({ name, href: 'notes.html?topic=' + encodeURIComponent(name) }));
   for (const { name, href } of noteTopics) $('#fly-notes').append(link(name, href));
-  const all = [...groups.projects, ...groups.notes];
+  const all = types.flatMap((type) => groups[type]);
   const pages = {
     projects: 'Projects',
     notes: 'Notes',
+    blog: 'Blog',
     topics: 'Topics',
     archive: 'Archive',
     about: 'About me',
@@ -97,6 +99,15 @@
       (page === 'about' && data.bio) || (page ? document.title : data.intro || name);
 
   function artFor(item) {
+    if (item.cover) {
+      const art = element('div', '', 'art photo');
+      const img = element('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.src = item.cover;
+      art.append(img);
+      return art;
+    }
     const icon = icons.includes(item.icon) ? item.icon : icons[item.index % icons.length];
     const art = element('div', '', 'art ' + icon);
     const image = element('img');
@@ -217,14 +228,19 @@
     }
     if (!collection.querySelector('.entry')) collection.append(empty('notes', 'bolt'));
   }
+  if (page === 'blog') {
+    const posts = groups.blog.sort((a, b) => b.date.localeCompare(a.date));
+    if (posts.length) collection.append(...posts.map(card));
+    else collection.append(empty('posts', 'flower'));
+  }
   if (page === 'topics') {
-    const type = ['projects', 'notes'].includes(params.get('type')) ? params.get('type') : '';
+    const type = types.includes(params.get('type')) ? params.get('type') : '';
     const items = groups[type] || all;
     const tag = params.get('tag');
     const selected = params.get('topic');
     filters([
       ['All', topic(), !type && !tag && !selected],
-      ...['projects', 'notes'].map((t) => [pages[t], topic('', t), type === t && !tag && !selected]),
+      ...types.map((t) => [pages[t], topic('', t), type === t && !tag && !selected]),
     ]);
     const topics = byTopic(items);
     topics.delete('');

@@ -15,6 +15,7 @@
 <div id="sections">
 ${group('projects', 'Projects', 'By topic', 'topics.html?type=projects')}
 ${group('notes', 'Notes', 'Archive', 'archive.html')}
+<a href="blog.html" class="nav__link">Blog</a>
 <a href="topics.html" class="nav__link">Topics</a>
 <a href="about.html" class="nav__link mobile-about">About me</a>
 </div>
@@ -39,8 +40,10 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
 <div class="query"><input type="search" autofocus placeholder="Search" aria-label="Search site" autocomplete="off"><button aria-label="Close search">Esc</button></div>
 <div id="results" aria-live="polite"></div></dialog>`
   );
-  const page = document.querySelector('main').dataset.page;
-  const active = { archive: 'notes', post: 'notes', project: 'projects', note: 'notes' }[page] || page;
+  const { page, section } = document.querySelector('main').dataset;
+  const active =
+    { archive: 'notes', post: section || 'notes', project: 'projects', note: 'notes' }[page] || page;
+  if (active === 'blog') document.querySelector('.admin-link').href = 'admin/?write=blog';
   for (const a of bar.querySelectorAll('a')) {
     if (a.getAttribute('href') === active + '.html')
       a.setAttribute('aria-current', active === page ? 'page' : 'location');

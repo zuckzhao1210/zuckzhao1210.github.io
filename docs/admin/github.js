@@ -68,13 +68,31 @@ const GitHub = (() => {
       let sha = null;
       if (!remove) {
         const tree = [{ path: 'body.html', mode: '100644', type: 'blob', content: html }];
+        // A post replaces its entire directory. Reuse an unchanged cover from the reviewed revision.
+        if (post.cover && !assets.has(post.cover)) {
+          const previous = await request(
+            '/contents/published/' +
+              encodeURIComponent(post.slug) +
+              '/' +
+              encodeURIComponent(post.cover) +
+              '?ref=' +
+              head
+          );
+          tree.push({ path: post.cover, mode: '100644', type: 'blob', sha: previous.sha });
+        }
+        const uploaded = new Map();
         for (const [name, file] of assets) {
+          if (uploaded.has(file)) {
+            tree.push({ path: name, mode: '100644', type: 'blob', sha: uploaded.get(file) });
+            continue;
+          }
           progress('正在上传图片 · ' + name);
           const blob = await request('/git/blobs', 'POST', {
             encoding: 'base64',
             content: await base64(file),
           });
           tree.push({ path: name, mode: '100644', type: 'blob', sha: blob.sha });
+          uploaded.set(file, blob.sha);
         }
         const sub = await request('/git/trees', 'POST', { tree });
         sha = sub.sha;

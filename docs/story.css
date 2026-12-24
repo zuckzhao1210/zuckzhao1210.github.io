@@ -1,0 +1,58 @@
+.story-cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.4;
+  object-fit: cover;
+  margin-top: 26px;
+}
+.story-icon {
+  display: block;
+  width: clamp(42px, 5vw, 76px);
+  height: auto;
+  margin: 16px 0;
+}
+.story-summary {
+  max-width: 62ch;
+  font-size: clamp(16px, 1.5vw, 24px);
+  line-height: 1.6;
+  color: #585853;
+  white-space: pre-line;
+  margin: 18px 0;
+}
+article blockquote[data-callout] {
+  --accent: #3763bb;
+  border: 0;
+  border-left: 4px solid var(--accent);
+  padding: 15px 20px;
+  margin: 24px 0;
+  background: color-mix(in srgb, var(--accent) 7%, #faf9f6);
+  color: #242421;
+}
+article blockquote[data-callout='TIP'] {
+  --accent: #358151;
+}
+article blockquote[data-callout='IMPORTANT'] {
+  --accent: #7448ae;
+}
+article blockquote:is([data-callout='CAUTION'], [data-callout='WARNING']) {
+  --accent: #c3461d;
+}
+article blockquote[data-callout] > strong {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--accent);
+  font-size: 0.93em;
+}
+article blockquote[data-callout] > strong img {
+  width: 23px;
+  margin: 0;
+}
+article blockquote[data-callout] > p {
+  margin: 6px 0 0;
+}
+@media (max-width: 640px) {
+  .story-cover {
+    aspect-ratio: 1.7;
+  }
+}
