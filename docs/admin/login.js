@@ -49,11 +49,20 @@ async function authorize(signal) {
     if (!response.ok || !data.access_token) {
       const reasons = {
         owner: '请使用 zuckzhao1210 登录。',
-        installation: '请先安装主页 GitHub App。',
+        installation: '请为 zuckzhao1210 安装主页应用 zuckzhaopage。',
+        contents: '应用缺少 Contents 读写权限。请修改权限并批准更新。',
         repository: '请仅授权 zuckzhao1210.github.io 仓库。',
         authorization: '授权码无效或已过期，请重新登录。',
       };
-      throw Error(reasons[data.error] || 'GitHub 登录服务暂时不可用，请稍后重试。');
+      const problem = Error(reasons[data.error] || 'GitHub 登录服务暂时不可用，请稍后重试。');
+      if (data.error === 'installation' || data.error === 'repository') {
+        problem.link = 'https://github.com/settings/apps/zuckzhaopage/installations';
+        problem.label = '管理安装 ↗';
+      } else if (data.error === 'contents') {
+        problem.link = 'https://github.com/settings/apps/zuckzhaopage/permissions';
+        problem.label = '配置权限 ↗';
+      }
+      throw problem;
     }
     return data.access_token;
   } finally {

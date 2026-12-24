@@ -71,10 +71,9 @@ export async function handle(request, env, send = fetch) {
     redirect: 'error',
   });
   if (!installations.ok) return reply(502, { error: 'github' });
-  const installation = (await installations.json()).installations.find(
-    (i) => i.account?.id === owner && i.permissions?.contents === 'write'
-  );
+  const installation = (await installations.json()).installations.find((i) => i.account?.id === owner);
   if (!installation) return reply(403, { error: 'installation' });
+  if (installation.permissions?.contents !== 'write') return reply(403, { error: 'contents' });
   const repos = await send('https://api.github.com/user/installations/' + installation.id + '/repositories', {
     headers: authHeaders,
     redirect: 'error',

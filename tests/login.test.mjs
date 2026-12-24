@@ -55,3 +55,19 @@ test('Only the site installation can authorize the editor', async () => {
     assert.deepEqual(await r.json(), count === 1 ? { access_token: 'access' } : { error: 'repository' });
   }
 });
+test('Report missing installation separately from insufficient Contents permission', async () => {
+  for (const [installations, error] of [
+    [[], 'installation'],
+    [[{ id: 123, account: { id: 65933120 }, permissions: { contents: 'read' } }], 'contents'],
+    [[{ id: 123, account: { id: 65933120 }, permissions: {} }], 'contents'],
+  ]) {
+    const response = await handle(request(), env, async (url) => {
+      if (url.endsWith('access_token')) return Response.json({ access_token: 'access' });
+      if (url.endsWith('/user')) return Response.json({ id: 65933120 });
+      assert(url.endsWith('/user/installations'));
+      return Response.json({ installations });
+    });
+    assert.equal(response.status, 403);
+    assert.deepEqual(await response.json(), { error });
+  }
+});

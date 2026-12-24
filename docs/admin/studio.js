@@ -90,12 +90,12 @@ const dialog = $('#review');
 const urlFor = (post) => '../posts/' + encodeURIComponent(post.slug) + '/';
 const saved = (f) => f && catalog.get(slugify(f.slug || f.name));
 const jobs = 'https://github.com/zuckzhao1210/zuckzhao1210.github.io/actions/workflows/pages.yml';
-function message(text, link) {
+function message(text, link, label = '查看部署 ↗') {
   const box = $('#status');
   box.hidden = !text;
   box.textContent = text;
   if (link) {
-    const a = node('a', '查看部署 ↗');
+    const a = node('a', label);
     a.href = link;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
@@ -261,7 +261,8 @@ async function login(callback) {
     message('已登录 · zuckzhao1210');
     callback?.();
   } catch (err) {
-    message(attempt.signal.aborted ? '已取消登录。' : err.message);
+    if (attempt.signal.aborted) message('已取消登录。');
+    else message(err.message, err.link, err.label);
   } finally {
     loginAttempt = null;
     $('#account').textContent = GitHub.connected ? '退出登录' : '使用 GitHub 登录';
