@@ -1,0 +1,405 @@
+'use strict';
+const $ = (q) => document.querySelector(q);
+const mobile = matchMedia('(max-width:1050px)');
+
+const node = (tag, text, cls = '') => {
+  const el = document.createElement(tag);
+  el.className = cls;
+  el.textContent = text;
+  return el;
+};
+let library = [],
+  active,
+  images = new Map(),
+  mode = 'all',
+  urls = [],
+  session = 0;
+function panels(which, show) {
+  const isLib = which === 'library';
+  $('#' + which).hidden = !show;
+  $(isLib ? '#shelf' : '#options').setAttribute('aria-expanded', show);
+  if (mobile.matches && show) panels(isLib ? 'meta' : 'library', false);
+}
+function layout() {
+  panels('library', !mobile.matches);
+  panels('meta', !mobile.matches);
+}
+mobile.onchange = layout;
+$('#shelf').onclick = () => panels('library', $('#library').hidden);
+$('#options').onclick = () => panels('meta', $('#meta').hidden);
+$('main').addEventListener('click', (e) => {
+  if (mobile.matches && !e.target.closest('#meta')) layout();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && mobile.matches && !$('dialog[open]')) layout();
+});
+layout();
+function fill() {
+  $('#heading').textContent = active.title || active.defaultTitle;
+  $('#topics').textContent = splitTags(active.tags)
+    .map((t) => '#' + t)
+    .join('   ');
+  $('#route').textContent = '/posts/' + slugify(active.slug || active.name) + '/';
+  $('#date').textContent = saved(active)?.date || active.date || today;
+  updateList();
+}
+async function openDoc(f, fromImport = false) {
+  active = f;
+  $('#empty').hidden = true;
+  $('.tools').hidden = false;
+  if (!fromImport && mobile.matches) layout();
+  $('#filename').textContent = f.path;
+  $('#select').disabled = true;
+  $('#panes').hidden = true;
+  await load(f);
+  if (active !== f) return;
+  $('#panes').hidden = false;
+  $('#select').disabled = false;
+  for (const k of ['title', 'tags', 'slug']) $('#' + k).value = f[k];
+  $('#slug').readOnly = !!f.target;
+  $('#existing').value = f.target || '';
+  $('#issue').textContent = f.issue || '';
+  $('#assets').replaceChildren();
+  $('#total').textContent = f.assets.length;
+  for (const url of urls) URL.revokeObjectURL(url);
+  urls = [];
+  $('article').innerHTML = f.html;
+  for (const slot of document.querySelectorAll('[data-asset]')) {
+    const a = f.assets[slot.dataset.asset];
+    if (a.file) {
+      const img = new Image();
+      img.alt = a.alt;
+      img.src = URL.createObjectURL(a.file);
+      urls.push(img.src);
+      slot.replaceWith(img);
+    } else {
+      slot.className = 'missing';
+      slot.textContent = '[未载入图片 · ' + a.raw + ']';
+    }
+    $('#assets').append(node('p', (a.file ? '已匹配 · ' : '未载入 · ') + a.raw, a.file ? '' : 'missing'));
+  }
+  if (!f.assets.length) $('#assets').append(node('p', '无图片'));
+  $('#preview').scrollTop = 0;
+  fill();
+}
+let catalog = new Map(),
+  busy = false,
+  afterLogin = null,
+  watch = 0;
+const dialog = $('#review'),
+  auth = $('#auth');
+const urlFor = (post) => '../posts/' + encodeURIComponent(post.slug) + '/';
+const saved = (f) => f && catalog.get(slugify(f.slug || f.name));
+const jobs = 'https://github.com/zuckzhao1210/zuckzhao1210.github.io/actions/workflows/pages.yml';
+function message(text, link) {
+  const box = $('#status');
+  box.hidden = !text;
+  box.textContent = text;
+  if (link) {
+    const a = node('a', '查看部署 ↗');
+    a.href = link;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    box.append('  ', a);
+  }
+}
+function setCatalog(posts) {
+  catalog = new Map(posts.map((p) => [p.slug, p]));
+  $('#existing').replaceChildren(
+    new Option('按文章 ID 匹配', ''),
+    ...posts.map((p) => new Option(p.title + ' · ' + p.slug, p.slug))
+  );
+  if (active?.target && !catalog.has(active.target)) {
+    active.target = '';
+    $('#slug').readOnly = false;
+  }
+  $('#existing').value = active?.target || '';
+  $('#account').textContent = GitHub.connected ? '断开连接' : '连接 GitHub';
+  $('#account').classList.toggle('active', GitHub.connected);
+  if (active?.loaded) fill();
+  else updateList();
+}
+function updateList() {
+  const q = $('#find').value.trim().toLowerCase();
+  $('#list').replaceChildren();
+  const selected = library.filter((v) => v.checked);
+  $('#publish').textContent = '发布 (' + selected.length + ')';
+  $('#publish').disabled = busy || !selected.length;
+  $('#select').setAttribute('aria-pressed', !!active?.checked);
+  $('#select').textContent = active?.checked ? '取消勾选' : '勾选本文';
+  const current = saved(active);
+  $('#withdraw').hidden = $('#online').hidden = !current;
+  if (current) $('#online').href = urlFor(current);
+  for (const b of document.querySelectorAll('#filters button'))
+    b.setAttribute('aria-pressed', b.dataset.state === mode);
+  if (mode !== 'live')
+    for (const f of library) {
+      const old = saved(f);
+      if ((mode === 'selected' && !f.checked) || (mode === 'draft' && old)) continue;
+      if (![f.path, f.title].join(' ').toLowerCase().includes(q)) continue;
+      const line = node('div', '', 'file');
+      const choose = node('input', '');
+      choose.type = 'checkbox';
+      choose.checked = f.checked;
+      choose.setAttribute('aria-label', '选择 ' + f.path);
+      choose.onchange = () => {
+        f.checked = choose.checked;
+        updateList();
+      };
+      const button = node('button', '');
+      if (active === f) button.setAttribute('aria-current', 'true');
+      button.append(node('strong', f.title || f.name));
+      const info = node('small', '');
+      info.append(node('span', f.path), node('span', old ? '匹配已有文章' : '未发布'));
+      button.append(info);
+      button.onclick = () => openDoc(f);
+      line.append(choose, button);
+      $('#list').append(line);
+    }
+  if (mode === 'live' || mode === 'all')
+    for (const post of catalog.values()) {
+      if (![post.title, post.slug].join(' ').toLowerCase().includes(q)) continue;
+      if (mode === 'all' && library.some((f) => saved(f) === post)) continue;
+      const row = node('div', '', 'file remote');
+      const link = node('a', '');
+      link.href = urlFor(post);
+      link.target = '_blank';
+      link.rel = 'noopener';
+      link.append(node('strong', post.title), node('small', post.date + ' · 已发布'));
+      const button = node('button', '撤回', 'remove');
+      button.onclick = () => review(post.slug);
+      row.append(link, button);
+      $('#list').append(row);
+    }
+  if (!$('#list').childElementCount)
+    $('#list').append(node('p', mode === 'live' ? '暂无已发布文章' : '暂无文稿'));
+}
+function chooseFiles(files) {
+  const allowed = files.filter((f) => !/(^|\/)\.(?:git|obsidian|trash)\//i.test(pathOf(f)));
+  const docs = allowed.filter((f) => /\.(md|markdown)$/i.test(f.name));
+  if (!docs.length) {
+    message('未找到 Markdown 文件。');
+    return;
+  }
+  session++;
+  images = new Map(allowed.filter((i) => supported.test(i.name)).map((i) => [pathOf(i), i]));
+  library = docs.map((file) => ({
+    file,
+    name: file.name.replace(/\.[^.]+$/, ''),
+    path: pathOf(file),
+    checked: false,
+  }));
+  mode = 'all';
+  $('#find').value = '';
+  $('#source').textContent =
+    (library[0].path.includes('/') ? library[0].path.split('/')[0] : '本地文件') +
+    ' · ' +
+    library.length +
+    ' 篇';
+  openDoc(library[0], true);
+  if (mobile.matches) panels('library', library.length > 1);
+}
+for (const [btn, input] of [
+  ['#folder', '#directory'],
+  ['#import', '#files'],
+  ['#pick', '#files'],
+  ['#pickFolder', '#directory'],
+]) {
+  $(btn).onclick = () => $(input).click();
+  $(input).onchange = (e) => {
+    if (e.target.files.length) chooseFiles([...e.target.files]);
+    e.target.value = '';
+  };
+}
+window.ondragover = (e) => {
+  e.preventDefault();
+  $('#empty').classList.add('over');
+};
+window.ondragleave = () => $('#empty').classList.remove('over');
+window.ondrop = (e) => {
+  e.preventDefault();
+  $('#empty').classList.remove('over');
+  if (!busy && !$('dialog[open]')) chooseFiles([...e.dataTransfer.files]);
+};
+for (const k of ['title', 'tags', 'slug'])
+  $('#' + k).oninput = (e) => {
+    active[k] = e.target.value.trim();
+    fill();
+  };
+$('#existing').onchange = (e) => {
+  if (!active.target) active.original = active.slug;
+  active.target = e.target.value;
+  active.slug = active.target || active.original;
+  $('#slug').value = active.slug;
+  $('#slug').readOnly = !!active.target;
+  fill();
+};
+$('#find').oninput = updateList;
+for (const b of document.querySelectorAll('#filters button'))
+  b.onclick = () => {
+    mode = b.dataset.state;
+    updateList();
+  };
+$('#select').onclick = () => {
+  active.checked = !active.checked;
+  updateList();
+};
+function login(callback) {
+  afterLogin = callback;
+  $('#authError').textContent = '';
+  auth.showModal();
+  $('#token').focus();
+}
+$('#account').onclick = () => {
+  if (!GitHub.connected) return login(null);
+  GitHub.disconnect();
+  setCatalog([...catalog.values()]);
+  message('GitHub 已断开。');
+};
+$('#cancel').onclick = () => auth.close();
+auth.onclose = () => {
+  $('#token').value = '';
+};
+$('#auth form').onsubmit = async (e) => {
+  e.preventDefault();
+  const button = $('#auth button[type=submit]');
+  button.disabled = true;
+  $('#authError').textContent = '正在连接…';
+  const candidate = $('#token').value.trim();
+  $('#token').value = '';
+  try {
+    const result = await GitHub.connect(candidate);
+    if (!auth.open) {
+      GitHub.disconnect();
+      return;
+    }
+    auth.close();
+    setCatalog(result.posts);
+    message('已连接 · zuckzhao1210.github.io');
+    afterLogin?.();
+  } catch (err) {
+    $('#authError').textContent = err.message;
+  } finally {
+    button.disabled = false;
+  }
+};
+async function live() {
+  const r = await fetch('../posts/index.json?v=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw Error('无法读取线上目录。');
+  return r.json();
+}
+live()
+  .then((data) => {
+    if (!GitHub.connected) setCatalog(data.posts);
+  })
+  .catch((e) => {
+    if (!GitHub.connected) message(e.message);
+  });
+async function monitor(head) {
+  const id = ++watch;
+  for (let i = 0; i < 48; i++) {
+    if (id !== watch) return;
+    await new Promise((resolve) => setTimeout(resolve, 5000));
+    if (id !== watch) return;
+    try {
+      const latest = await live();
+      if (id !== watch) return;
+      if (latest.commit === head) {
+        message('已上线 · ' + head.slice(0, 7), jobs);
+        return;
+      }
+      if (i % 3 === 0) {
+        const run = await GitHub.state(head);
+        if (run?.conclusion && run.conclusion !== 'success') {
+          message('已提交，部署未成功 · ' + run.conclusion, run.html_url);
+          return;
+        }
+      }
+    } catch {
+      message('已提交，正在复查部署状态…', jobs);
+    }
+  }
+  message('已提交，暂未确认上线。', jobs);
+}
+async function submit(entries, remove) {
+  busy = true;
+  watch++;
+  $('#space').inert = true;
+  $('header').inert = true;
+  message('正在提交…');
+  try {
+    const result = await GitHub.publish(entries, remove, message);
+    for (const f of library) f.checked = false;
+    mode = remove ? 'all' : 'live';
+    $('#find').value = '';
+    setCatalog(result.posts);
+    message('已提交 · ' + result.head.slice(0, 7) + ' · 部署中', jobs);
+    monitor(result.head);
+  } catch (err) {
+    message('未确认提交 · ' + err.message);
+  } finally {
+    busy = false;
+    $('#space').inert = false;
+    $('header').inert = false;
+    updateList();
+  }
+}
+let reviewId = 0;
+async function review(removeId = '') {
+  if (busy) return;
+  if (!GitHub.connected) return login(() => review(removeId));
+  const id = ++reviewId;
+  const batch = library.filter((f) => f.checked);
+  const verb = removeId ? '撤回' : '发布';
+  const chosen = $('#chosen'),
+    confirm = $('#confirm');
+  const previews = [];
+  dialog.returnValue = '';
+  dialog.onclose = () => previews.forEach((url) => URL.revokeObjectURL(url));
+  chosen.replaceChildren(node('p', '读取文稿…'));
+  confirm.disabled = true;
+  $('#confirmTitle').textContent = verb + '确认';
+  confirm.textContent = '确认' + verb;
+  dialog.showModal();
+  try {
+    if (!removeId) await Promise.all(batch.map(load));
+    if (!dialog.open || id !== reviewId) return;
+    chosen.replaceChildren();
+    if (removeId && !catalog.has(removeId)) throw Error('文章已不在仓库中。');
+    if (!removeId && batch.some((f) => f.failed)) throw Error('存在读取失败的文件，请重新选择。');
+    const entries = removeId ? [{ post: catalog.get(removeId) }] : batch.map((f) => prepare(f, saved(f)));
+    const seen = new Set();
+    for (const entry of entries) {
+      const { post, assets, missing } = entry;
+      const old = catalog.get(post.slug);
+      if (seen.has(post.slug)) throw Error('本批文章 ID 重复，请分别设置不同的文章 ID。');
+      seen.add(post.slug);
+      const item = node('div', (removeId ? '撤回' : old ? '更新' : '新增') + ' · ' + post.title);
+      item.append(node('small', '/posts/' + post.slug + '/ · ' + post.date));
+      if (old && !removeId) item.append(node('small', '将替换《' + old.title + '》', 'error'));
+      if (!removeId) {
+        item.append(node('small', post.tags.join(' / ') + ' · 图片 ' + assets.size + ' 张'));
+        for (const file of assets.values()) {
+          const image = new Image();
+          image.src = URL.createObjectURL(file);
+          image.alt = file.name;
+          previews.push(image.src);
+          item.append(image);
+        }
+        if (missing.length)
+          item.append(node('small', '以下图片未载入，将略过 · ' + missing.join('、'), 'error'));
+      }
+      chosen.append(item);
+    }
+    confirm.disabled = !entries.length;
+    dialog.onclose = () => {
+      previews.forEach((url) => URL.revokeObjectURL(url));
+      if (dialog.returnValue === 'ok') submit(entries, !!removeId);
+    };
+  } catch (e) {
+    chosen.append(node('p', e.message, 'error'));
+  }
+}
+$('#publish').onclick = () => review();
+$('#withdraw').onclick = () => review(saved(active).slug);
+updateList();

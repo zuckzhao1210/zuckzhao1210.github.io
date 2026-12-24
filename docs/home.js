@@ -49,7 +49,9 @@
           id,
           tags: [...new Set(item.tags || [])],
           index,
-          href: type.slice(0, -1) + '.html?' + new URLSearchParams({ id }),
+          href: item.post
+            ? 'posts/' + encodeURIComponent(id) + '/'
+            : type.slice(0, -1) + '.html?' + new URLSearchParams({ id }),
         };
       });
     const fly = $('#fly-' + type);
@@ -63,7 +65,12 @@
     archive: 'Archive',
     about: 'About me',
   };
-  document.title = page ? (pages[page] || 'Details') + ' · ' + name : name;
+  document.title =
+    page === 'post'
+      ? $('h1').textContent + ' · ' + name
+      : page
+        ? (pages[page] || 'Details') + ' · ' + name
+        : name;
   document.querySelectorAll('[data-name]').forEach((el) => (el.textContent = name));
   if (Array.from(name).length > 10) $('.signature').classList.add('compact');
   if (!page) {
@@ -80,8 +87,9 @@
       $('#links').hidden = false;
     }
   }
-  $('meta[name=description]').content =
-    (page === 'about' && data.bio) || (page ? document.title : data.intro || name);
+  if (page !== 'post')
+    $('meta[name=description]').content =
+      (page === 'about' && data.bio) || (page ? document.title : data.intro || name);
 
   function artFor(item) {
     const icon = icons.includes(item.icon) ? item.icon : icons[item.index % icons.length];
@@ -223,6 +231,10 @@
     back.textContent = pages[type];
     $('h1').textContent = item?.title || 'Entry not found';
     document.title = $('h1').textContent + ' · ' + name;
+    if (item?.post) {
+      location.replace(item.href);
+      return;
+    }
     if (item) {
       $('meta[name=description]').content = item.description || document.title;
       const intro = element('div', '', 'detail');

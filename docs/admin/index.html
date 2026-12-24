@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'self' https://api.github.com; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Portfolio · Markdown 选稿发布</title>
+    <link rel="icon" href="../media/mark.svg" />
+    <link rel="stylesheet" href="studio.css" />
+    <script defer src="vendor/markdown-it.min.js"></script>
+    <script defer src="vendor/js-yaml.min.js"></script>
+    <script defer src="github.js"></script>
+    <script defer src="markdown.js"></script>
+    <script defer src="studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"><img src="../media/mark.svg" width="30" height="25" alt="" />Portfolio</a>
+      <button id="shelf" aria-expanded="true" aria-controls="library">
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6">
+          <path d="M2 3h16v14H2zM8 3v14" /></svg
+        >文稿库
+      </button>
+      <button class="account" id="account">连接 GitHub</button>
+      <div class="push"></div>
+      <button id="options" aria-controls="meta" aria-expanded="true">发布设置</button>
+      <button id="publish" class="dark" disabled>发布 (0)</button>
+    </header>
+    <div id="status" role="status" hidden></div>
+    <div id="space">
+      <aside id="library">
+        <div class="actions">
+          <button id="folder">选择文件夹</button><button id="import">选文件</button>
+          <input id="directory" type="file" webkitdirectory multiple hidden />
+          <input
+            id="files"
+            type="file"
+            accept=".md,.markdown,.png,.jpg,.jpeg,.gif,.webp,.avif"
+            multiple
+            hidden
+          />
+        </div>
+        <input id="find" aria-label="搜索文件" type="search" placeholder="搜索文件名" />
+        <div id="filters">
+          <button data-state="all" aria-pressed="true">全部</button><button data-state="draft">未发布</button
+          ><button data-state="live">已发布</button><button data-state="selected">已勾选</button>
+        </div>
+        <div id="list"></div>
+        <div id="source"></div>
+        <div class="strip"></div>
+      </aside>
+      <main>
+        <div id="empty">
+          <div class="art"><img src="../media/planet.svg" alt="" width="90" height="90" /></div>
+          <h1>发布技术笔记</h1>
+          <button class="dark" id="pick">选择 Markdown 文件</button
+          ><button id="pickFolder">打开文件夹</button>
+        </div>
+        <div class="tools" hidden>
+          <span id="filename"></span><span class="push"></span><button id="select">勾选本文</button>
+        </div>
+        <div id="panes" hidden>
+          <section id="preview" aria-label="阅读预览">
+            <div class="kicker">NOTES <span id="date"></span></div>
+            <h1 id="heading"></h1>
+            <div id="topics"></div>
+            <article></article>
+          </section>
+          <section id="meta" aria-label="发布设置">
+            <h2>发布设置</h2>
+            <label>文章标题<input id="title" autocomplete="off" /></label>
+            <label>标签<input id="tags" placeholder="逗号分隔" autocomplete="off" /></label>
+            <label>文章 ID<input id="slug" autocomplete="off" /></label>
+            <div id="route"></div>
+            <label
+              >更新已有文章<select id="existing">
+                <option value="">按文章 ID 匹配</option>
+              </select></label
+            >
+            <a id="online" target="_blank" rel="noopener" hidden>查看线上文章 ↗</a>
+            <div class="attachments">
+              <h3>正文图片 <span id="total"></span></h3>
+              <div id="assets"></div>
+            </div>
+            <p id="issue" role="status"></p>
+            <button id="withdraw" hidden>撤回文章</button>
+          </section>
+        </div>
+      </main>
+    </div>
+    <dialog id="auth">
+      <form>
+        <h2>连接 GitHub</h2>
+        <p>zuckzhao1210 / zuckzhao1210.github.io</p>
+        <label
+          >细粒度访问令牌<input type="password" id="token" autocomplete="off" spellcheck="false" required
+        /></label>
+        <p class="notice">仅授权此仓库的 Contents 读写权限。令牌仅保留在当前页面内存中。</p>
+        <a
+          href="https://github.com/settings/personal-access-tokens/new?name=Portfolio+Publisher&amp;target_name=zuckzhao1210&amp;contents=write"
+          target="_blank"
+          rel="noopener noreferrer"
+          >创建 GitHub 令牌 ↗</a
+        >
+        <p id="authError" role="alert"></p>
+        <div class="end">
+          <button type="button" id="cancel">取消</button><button type="submit" class="dark">连接</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="review">
+      <form method="dialog">
+        <h2 id="confirmTitle">发布</h2>
+        <div id="chosen"></div>
+        <p class="notice">变更将提交到公开仓库，撤回后 Git 历史仍会保留。</p>
+        <div class="end">
+          <button value="cancel">取消</button><button id="confirm" class="dark" value="ok">确认发布</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

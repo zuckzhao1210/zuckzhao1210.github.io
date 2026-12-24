@@ -2,11 +2,17 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
 
-const root = new URL('./docs/', import.meta.url);
+const root = new URL('./_site/', import.meta.url);
 const mime = {
   '.html': 'text/html',
+  '.json': 'application/json',
   '.js': 'text/javascript',
   '.css': 'text/css',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.avif': 'image/avif',
+  '.gif': 'image/gif',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
@@ -14,7 +20,7 @@ const mime = {
 createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
-    const file = new URL(path === '/' ? 'index.html' : '.' + path, root);
+    const file = new URL('.' + path + (path.endsWith('/') ? 'index.html' : ''), root);
     if (!file.href.startsWith(root.href)) return res.writeHead(404).end();
     const bytes = await readFile(file);
     res.writeHead(200, {
@@ -25,4 +31,6 @@ createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
   }
-}).listen(4180, '127.0.0.1', () => console.log('http://127.0.0.1:4180/'));
+}).listen(Number(process.env.PORT || 4180), '127.0.0.1', () =>
+  console.log('http://127.0.0.1:' + (process.env.PORT || 4180) + '/')
+);

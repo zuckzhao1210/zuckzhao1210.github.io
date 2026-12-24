@@ -38,7 +38,7 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
 <div id="results" aria-live="polite"></div></dialog>`
   );
   const page = document.querySelector('main').dataset.page;
-  const active = { archive: 'notes', project: 'projects', note: 'notes' }[page] || page;
+  const active = { archive: 'notes', post: 'notes', project: 'projects', note: 'notes' }[page] || page;
   for (const a of bar.querySelectorAll('a')) {
     if (a.getAttribute('href') === active + '.html')
       a.setAttribute('aria-current', active === page ? 'page' : 'location');
