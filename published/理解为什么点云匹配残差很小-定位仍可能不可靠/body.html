@@ -6,46 +6,42 @@
 <h2>1. 线性代数基础</h2>
 <h3>1.1 向量（Vector）</h3>
 <p>二维位移向量 <span class="tex-inline">\mathbf v=(3,4)</span> 表示沿 X 轴移动 3 米，沿 Y 轴移动 4 米。其长度为：</p>
-<p><span class="tex-block">|\mathbf v|=\sqrt{3^2+4^2}=5\ \mathrm{m}</span></p>
-<p>单位向量的长度为 1，常用来表示方向。法向量（Normal Vector）与直线或平面垂直。例如，沿 X 轴延伸的墙面，其单位法向量可以是 <span class="tex-inline">(0,1)</span> 或 <span class="tex-inline">(0,-1)</span>。</p>
+<span class="tex-block">|\mathbf v|=\sqrt{3^2+4^2}=5\ \mathrm{m}</span><p>单位向量的长度为 1，常用来表示方向。法向量（Normal Vector）与直线或平面垂直。例如，沿 X 轴延伸的墙面，其单位法向量可以是 <span class="tex-inline">(0,1)</span> 或 <span class="tex-inline">(0,-1)</span>。</p>
 <h3>1.2 点积（Dot Product）</h3>
 <p>两个向量对应分量相乘后求和：</p>
-<p><span class="tex-block">\mathbf a\cdot\mathbf b=a_xb_x+a_yb_y</span></p>
-<p>当 <span class="tex-inline">\mathbf b</span> 是单位向量时，点积等于 <span class="tex-inline">\mathbf a</span> 在 <span class="tex-inline">\mathbf b</span> 方向上的有符号投影长度。</p>
+<span class="tex-block">\mathbf a\cdot\mathbf b=a_xb_x+a_yb_y</span><p>当 <span class="tex-inline">\mathbf b</span> 是单位向量时，点积等于 <span class="tex-inline">\mathbf a</span> 在 <span class="tex-inline">\mathbf b</span> 方向上的有符号投影长度。</p>
 <table>
 <thead>
 <tr>
 <th>计算</th>
-<th style="text-align:right">结果</th>
+<th>结果</th>
 <th>几何含义</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><span class="tex-inline">(3,4)\cdot(1,0)</span></td>
-<td style="text-align:right">3</td>
+<td>3</td>
 <td>X 方向投影</td>
 </tr>
 <tr>
 <td><span class="tex-inline">(3,4)\cdot(0,1)</span></td>
-<td style="text-align:right">4</td>
+<td>4</td>
 <td>Y 方向投影</td>
 </tr>
 <tr>
 <td><span class="tex-inline">(3,4)\cdot(0,-1)</span></td>
-<td style="text-align:right">-4</td>
+<td>-4</td>
 <td>反向的 Y 投影</td>
 </tr>
 </tbody>
 </table>
 <p>如果墙面的法向量为 <span class="tex-inline">\mathbf n=(0,1)</span>，误差向量为 <span class="tex-inline">\mathbf e=(0.4,0.02)</span> 米，则：</p>
-<p><span class="tex-block">r=\mathbf n\cdot\mathbf e=0\times0.4+1\times0.02=0.02\ \mathrm{m}</span></p>
-<p>虽然 X 方向存在 40 厘米误差，墙面法向残差却仅为 2 厘米。这是已经答对的第一道理解题。</p>
+<span class="tex-block">r=\mathbf n\cdot\mathbf e=0\times0.4+1\times0.02=0.02\ \mathrm{m}</span><p>虽然 X 方向存在 40 厘米误差，墙面法向残差却仅为 2 厘米。这是已经答对的第一道理解题。</p>
 <h2>2. 第 1 课：点云配准与几何退化</h2>
 <h3>2.1 点到平面 ICP</h3>
 <p>设 <span class="tex-inline">\mathbf p_i</span> 为源点云的点，<span class="tex-inline">\mathbf q_i</span> 为地图对应点，<span class="tex-inline">\mathbf n_i</span> 为地图对应面的单位法向量，<span class="tex-inline">T</span> 为将源点云变换至地图坐标系的位姿变换。点到平面的有符号残差是：</p>
-<p><span class="tex-block">r_i=\mathbf n_i^\mathsf T(T\mathbf p_i-\mathbf q_i)</span></p>
-<p>残差表示误差向量在平面法向量上的投影，不是两个点之间完整的欧氏距离，也不是整机的实际定位误差。</p>
+<span class="tex-block">r_i=\mathbf n_i^\mathsf T(T\mathbf p_i-\mathbf q_i)</span><p>残差表示误差向量在平面法向量上的投影，不是两个点之间完整的欧氏距离，也不是整机的实际定位误差。</p>
 <h3>2.2 长走廊为何容易出现定位退化？</h3>
 <p>假设两面墙沿 X 方向平行延伸，没有端墙、门框等其他几何特征。只考虑二维平移，固定航向角：</p>
 <ul>
@@ -56,48 +52,23 @@
 <h3>2.3 矩阵、转置与雅可比（Jacobian）</h3>
 <p>在固定航向、等权重、对应关系固定的二维平移模型中，设位移误差为 <span class="tex-inline">(x,y)</span>。单个点的残差对位移的变化率恰好是法向量的两个分量。将每个点的变化率按行排列即可得到雅可比矩阵 <span class="tex-inline">J</span>。</p>
 <p>例如，两个法向量为 <span class="tex-inline">(0,1)</span> 的侧墙点和一个法向量为 <span class="tex-inline">(1,0)</span> 的端墙点：</p>
-<p><span class="tex-block">J=
-\begin{bmatrix}
-0&amp;1\\
-0&amp;1\\
-1&amp;0
-\end{bmatrix}</span></p>
-<p>转置：交换行和列。</p>
-<p><span class="tex-block">J^\mathsf T=
-\begin{bmatrix}
-0&amp;0&amp;1\\
-1&amp;1&amp;0
-\end{bmatrix}</span></p>
-<p>矩阵乘法：左矩阵的每一行与右矩阵的每一列做点积。高斯–牛顿方法常用的曲率矩阵（若目标函数带 <span class="tex-inline">1/2</span> 系数）为：</p>
-<p><span class="tex-block">H=J^\mathsf TJ=
-\begin{bmatrix}
-1&amp;0\\
-0&amp;2
-\end{bmatrix}</span></p>
-<p>在这个简化例子中，X 方向有一个单位约束，Y 方向有两个单位约束。</p>
+<span class="tex-block">J= \begin{bmatrix} 0&amp;1\\ 0&amp;1\\ 1&amp;0 \end{bmatrix}</span><p>转置：交换行和列。</p>
+<span class="tex-block">J^\mathsf T= \begin{bmatrix} 0&amp;0&amp;1\\ 1&amp;1&amp;0 \end{bmatrix}</span><p>矩阵乘法：左矩阵的每一行与右矩阵的每一列做点积。高斯–牛顿方法常用的曲率矩阵（若目标函数带 <span class="tex-inline">1/2</span> 系数）为：</p>
+<span class="tex-block">H=J^\mathsf TJ= \begin{bmatrix} 1&amp;0\\ 0&amp;2 \end{bmatrix}</span><p>在这个简化例子中，X 方向有一个单位约束，Y 方向有两个单位约束。</p>
 <p>如果只有 100 个侧墙点，且法向量均为 <span class="tex-inline">(0,\pm1)</span>，则：</p>
-<p><span class="tex-block">H=
-\begin{bmatrix}
-0&amp;0\\
-0&amp;100
-\end{bmatrix}</span></p>
-<p>这个对角矩阵的特征值是 0 和 100。零特征值对应 X 方向，表示该方向完全缺失约束。如果另外加入 25 个法向沿 X 的端墙点，矩阵的对角元素变为 25、100，两个平移方向都受到约束。</p>
+<span class="tex-block">H= \begin{bmatrix} 0&amp;0\\ 0&amp;100 \end{bmatrix}</span><p>这个对角矩阵的特征值是 0 和 100。零特征值对应 X 方向，表示该方向完全缺失约束。如果另外加入 25 个法向沿 X 的端墙点，矩阵的对角元素变为 25、100，两个平移方向都受到约束。</p>
 <blockquote>
 <p>注意：约束强度与点数、权重、几何分布和参数尺度有关。真实的六自由度优化还包括旋转，不能把这个二维示例中的特征值直接作为工程阈值。</p>
 </blockquote>
 <h2>3. 第 2 课：最小二乘与线性相关</h2>
 <h3>3.1 相反方向的残差为什么不能直接相加？</h3>
 <p>走廊上方与下方墙面的法向量分别为：</p>
-<p><span class="tex-block">\mathbf n_1=(0,-1),\qquad \mathbf n_2=(0,1)</span></p>
-<p>设位移误差为 <span class="tex-inline">\mathbf e=(0.30,0.04)</span> 米，则两个残差为：</p>
-<p><span class="tex-block">r_1=-0.04\ \mathrm{m},\qquad r_2=+0.04\ \mathrm{m}</span></p>
-<p>直接求和得到 0，但实际仍存在 4 厘米的横向误差。正负抵消掩盖了偏差。</p>
+<span class="tex-block">\mathbf n_1=(0,-1),\qquad \mathbf n_2=(0,1)</span><p>设位移误差为 <span class="tex-inline">\mathbf e=(0.30,0.04)</span> 米，则两个残差为：</p>
+<span class="tex-block">r_1=-0.04\ \mathrm{m},\qquad r_2=+0.04\ \mathrm{m}</span><p>直接求和得到 0，但实际仍存在 4 厘米的横向误差。正负抵消掩盖了偏差。</p>
 <h3>3.2 最小二乘（Least Squares）</h3>
 <p>点到平面 ICP 的经典目标函数是平方残差之和：</p>
-<p><span class="tex-block">E(T)=\sum_{i=1}^{N}r_i^2</span></p>
-<p>代入上述例子：</p>
-<p><span class="tex-block">E=(-0.04)^2+(0.04)^2=0.0032\ \mathrm{m}^2</span></p>
-<p>平方消除符号的影响，并使较大误差受到更大的惩罚。优化器通过调整位姿寻找使目标函数最小的解。平方和、均方误差（MSE）和均方根误差（RMSE）不是同一个量：</p>
+<span class="tex-block">E(T)=\sum_{i=1}^{N}r_i^2</span><p>代入上述例子：</p>
+<span class="tex-block">E=(-0.04)^2+(0.04)^2=0.0032\ \mathrm{m}^2</span><p>平方消除符号的影响，并使较大误差受到更大的惩罚。优化器通过调整位姿寻找使目标函数最小的解。平方和、均方误差（MSE）和均方根误差（RMSE）不是同一个量：</p>
 <table>
 <thead>
 <tr>
@@ -126,11 +97,9 @@
 </table>
 <h3>3.3 从最小二乘理解几何约束</h3>
 <p>将两个坐标方向误差写成 <span class="tex-inline">(x,y)</span>。上述两墙的残差为 <span class="tex-inline">-y</span> 和 <span class="tex-inline">y</span>，所以：</p>
-<p><span class="tex-block">E(x,y)=(-y)^2+y^2=2y^2</span></p>
-<p>公式中没有 <span class="tex-inline">x</span>。因此，只改变纵向误差 <span class="tex-inline">x</span>，代价仍然不变。算法无法根据这个目标确定纵向位置。</p>
+<span class="tex-block">E(x,y)=(-y)^2+y^2=2y^2</span><p>公式中没有 <span class="tex-inline">x</span>。因此，只改变纵向误差 <span class="tex-inline">x</span>，代价仍然不变。算法无法根据这个目标确定纵向位置。</p>
 <p>两个法向量符号相反，却仍然描述同一条轴上的约束：</p>
-<p><span class="tex-block">\mathbf n_1=-\mathbf n_2</span></p>
-<p>这称为线性相关（Linear Dependence）。它们并不是两个互相独立的方向。增加更多来自平行墙面的点，可能增强已有方向的约束，却不能补足缺失方向。</p>
+<span class="tex-block">\mathbf n_1=-\mathbf n_2</span><p>这称为线性相关（Linear Dependence）。它们并不是两个互相独立的方向。增加更多来自平行墙面的点，可能增强已有方向的约束，却不能补足缺失方向。</p>
 <h2>4. 对机器人定位的工程启示</h2>
 <table>
 <thead>
