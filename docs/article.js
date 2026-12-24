@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-  const top = document.querySelector('.foot-links a');
+  const top = document.querySelector('.foot-links .back-to-top');
   if (top) top.href = location.pathname + '#top';
   for (const pre of document.querySelectorAll('.markdown pre')) {
     const b = document.createElement('button');

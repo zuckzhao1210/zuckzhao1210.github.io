@@ -24,7 +24,9 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
   );
   document.querySelector('footer').innerHTML = `
       <div class="wrap foot-links">
-        <span data-name>Portfolio</span><a href="#top">Back to top <i class="arrow up"></i></a>
+        <span data-name>Portfolio</span>
+        <a class="admin-link" href="admin/">Admin</a>
+        <a class="back-to-top" href="#top">Back to top <i class="arrow up"></i></a>
       </div>
       <div class="signature wrap" aria-hidden="true">
         <img src="media/mark.svg" width="36" height="30" alt="" /><span data-name>Portfolio</span>
