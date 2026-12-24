@@ -6,7 +6,7 @@
 
 1. 在本机保存 Markdown。打开管理页，点“打开文件夹”选择文稿和配图所在的共同目录。单篇纯文字笔记可以直接拖进网页。只选择文件时，配图需一并选中。
 2. 左侧点标题预览，右侧调整标题、标签及文章 ID。属性优先取自 YAML；没有属性时用一级标题或文件名、文件名生成的 ID 和首次发布日。正文支持表格、代码块、相对路径图片和常见 Obsidian 嵌入方式，例如 `![[board.webp|480]]`。默认禁用内嵌 HTML。外部图片不会自动下载。无法匹配的图片会列入确认清单并略过。
-3. 勾选要发布的文章，点“发布”。首次连接时使用仓库所有者的 [GitHub 细粒度令牌](https://github.com/settings/personal-access-tokens/new?name=Portfolio+Publisher&target_name=zuckzhao1210&contents=write)。选择 **Only select repositories**，只选 **zuckzhao1210.github.io**，授予 **Contents → Read and write**，设定有效期。令牌只填在自己的 HTTPS 管理页，勿写进文章、代码或聊天。刷新页面或断开连接后重新输入。
+3. 勾选要发布的文章，点“发布”或“使用 GitHub 登录”。浏览器会打开 GitHub 授权窗口，登录仓库所有者账号并确认授权。需要二次验证时，只在 GitHub 页面操作。授权成功后自动返回选稿流程。可点击“退出登录”结束本页的登录状态。刷新后需重新点登录，已授权的 GitHub 会话通常无需重新输入账号。
 4. 核对文章标题、ID、标签、图片和替换提示，确认后才会写入 main。等页面显示“已上线”。已提交但未上线时可查看部署记录。发布时不需要安装软件或手动改代码。
 5. 再次发布相同 ID 会更新文章，保留原始发布日期和地址。文件改名后可在“更新已有文章”中选择旧文，或在原稿属性里固定 slug。撤回时切到“已发布”，选中要撤回的条目并确认。撤回不影响原稿，历史提交和缓存仍可能保留公开内容。
 
@@ -27,6 +27,12 @@ description: 比较两次采样的耗时
 
 ![结果](images/profile.png)
 ```
+
+## 登录服务
+
+- 管理页通过 GitHub App 网页授权，配合随机 state 和 PKCE。回调固定在 https://zuckzhao1210.github.io/admin/oauth.html 。弹窗仅将一次性授权码发给起始页，起始页校验后交给 Cloudflare Worker 兑换。应用密钥仅保存在 Worker Secrets，应用用户访问令牌只在页面内存中使用。退出本页不会注销 GitHub 账号，撤销应用授权请使用 GitHub 的 Applications 设置。
+- GitHub App 为私有应用，仅安装在个人主页仓库，Repository permissions 中的 Contents 为读写，不需要 webhook。Worker 校验 GitHub 账号和安装范围。Worker 项目位于 `auth/`，使用 Wrangler 独立部署，需设置 `APP_CLIENT_ID` 和 `APP_CLIENT_SECRET`。密钥不进入 Git 或 Pages。Worker 地址改变时同步更新 `docs/admin/login.js` 与管理页的 CSP。
+- 发布前可直接在浏览器导入和预览，不必先授权。若弹窗被拦截，请允许此管理页打开弹窗。若关闭了授权页，可以在原页取消登录后重试。
 
 ## 维护与恢复
 

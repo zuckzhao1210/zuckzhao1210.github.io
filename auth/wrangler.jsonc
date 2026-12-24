@@ -1,0 +1,8 @@
+{
+  "name": "portfolio-login-zuckzhao1210",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-03-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+}

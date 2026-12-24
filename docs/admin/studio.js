@@ -84,10 +84,9 @@ async function openDoc(f, fromImport = false) {
 }
 let catalog = new Map(),
   busy = false,
-  afterLogin = null,
+  loginAttempt = null,
   watch = 0;
-const dialog = $('#review'),
-  auth = $('#auth');
+const dialog = $('#review');
 const urlFor = (post) => '../posts/' + encodeURIComponent(post.slug) + '/';
 const saved = (f) => f && catalog.get(slugify(f.slug || f.name));
 const jobs = 'https://github.com/zuckzhao1210/zuckzhao1210.github.io/actions/workflows/pages.yml';
@@ -114,7 +113,7 @@ function setCatalog(posts) {
     $('#slug').readOnly = false;
   }
   $('#existing').value = active?.target || '';
-  $('#account').textContent = GitHub.connected ? '断开连接' : '连接 GitHub';
+  $('#account').textContent = GitHub.connected ? '退出登录' : loginAttempt ? '取消登录' : '使用 GitHub 登录';
   $('#account').classList.toggle('active', GitHub.connected);
   if (active?.loaded) fill();
   else updateList();
@@ -244,44 +243,39 @@ $('#select').onclick = () => {
   active.checked = !active.checked;
   updateList();
 };
-function login(callback) {
-  afterLogin = callback;
-  $('#authError').textContent = '';
-  auth.showModal();
-  $('#token').focus();
-}
-$('#account').onclick = () => {
-  if (!GitHub.connected) return login(null);
-  GitHub.disconnect();
-  setCatalog([...catalog.values()]);
-  message('GitHub 已断开。');
-};
-$('#cancel').onclick = () => auth.close();
-auth.onclose = () => {
-  $('#token').value = '';
-};
-$('#auth form').onsubmit = async (e) => {
-  e.preventDefault();
-  const button = $('#auth button[type=submit]');
-  button.disabled = true;
-  $('#authError').textContent = '正在连接…';
-  const candidate = $('#token').value.trim();
-  $('#token').value = '';
+async function login(callback) {
+  if (loginAttempt) return;
+  const attempt = new AbortController();
+  loginAttempt = attempt;
+  $('#account').textContent = '取消登录';
+  message('正在等待 GitHub 授权…');
   try {
+    const candidate = await authorize(attempt.signal);
+    if (attempt.signal.aborted) return;
     const result = await GitHub.connect(candidate);
-    if (!auth.open) {
+    if (attempt.signal.aborted) {
       GitHub.disconnect();
       return;
     }
-    auth.close();
     setCatalog(result.posts);
-    message('已连接 · zuckzhao1210.github.io');
-    afterLogin?.();
+    message('已登录 · zuckzhao1210');
+    callback?.();
   } catch (err) {
-    $('#authError').textContent = err.message;
+    message(attempt.signal.aborted ? '已取消登录。' : err.message);
   } finally {
-    button.disabled = false;
+    loginAttempt = null;
+    $('#account').textContent = GitHub.connected ? '退出登录' : '使用 GitHub 登录';
   }
+}
+$('#account').onclick = () => {
+  if (loginAttempt) {
+    loginAttempt.abort();
+    return;
+  }
+  if (!GitHub.connected) return login(null);
+  GitHub.disconnect();
+  setCatalog([...catalog.values()]);
+  message('已退出登录。');
 };
 async function live() {
   const r = await fetch('../posts/index.json?v=' + Date.now(), { cache: 'no-store' });
@@ -339,6 +333,7 @@ async function submit(entries, remove) {
     message('未确认提交 · ' + err.message);
   } finally {
     busy = false;
+    if (!GitHub.connected) setCatalog([...catalog.values()]);
     $('#space').inert = false;
     $('header').inert = false;
     updateList();

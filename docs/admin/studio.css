@@ -374,7 +374,7 @@ dialog h2 {
   }
 
   .account {
-    margin-left: 12px;
+    margin-left: 0;
   }
 }
 @media (max-width: 760px) {
@@ -708,7 +708,7 @@ dialog a,
 #status a {
   color: #95320e;
 }
-#auth input,
+
 #meta select {
   width: 100%;
   border: 1px solid var(--line);
@@ -717,7 +717,7 @@ dialog a,
   font: inherit;
   background: var(--paper);
 }
-#authError,
+
 .error,
 #issue {
   color: #9e2916;
@@ -780,5 +780,16 @@ dialog a,
   #empty .art img {
     width: 66px;
     height: 66px;
+  }
+}
+
+@media (max-width: 380px) {
+  #account {
+    font-size: 11px;
+    padding: 0 3px;
+    letter-spacing: -0.03em;
+  }
+  #account:before {
+    display: none;
   }
 }

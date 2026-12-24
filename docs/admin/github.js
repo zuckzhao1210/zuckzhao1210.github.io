@@ -19,7 +19,10 @@ const GitHub = (() => {
     });
     if (!response.ok) {
       const detail = await response.json().catch(() => ({}));
-      if (response.status === 401) throw Error('令牌无效或已过期，请重新连接。');
+      if (response.status === 401) {
+        disconnect();
+        throw Error('登录已过期，请重新登录。');
+      }
       if (response.status === 403)
         throw Error('GitHub 拒绝访问，请检查仓库授权和 Contents 读写权限。' + (detail.message || ''));
       if (response.status === 409 || (response.status === 422 && method === 'PATCH'))
@@ -32,7 +35,7 @@ const GitHub = (() => {
   const ref = async () => (await request('/git/ref/heads/main')).object.sha;
   async function connect(candidate) {
     const user = await api('/user', 'GET', null, candidate);
-    if (user.login.toLowerCase() !== owner) throw Error('请使用 ' + owner + ' 的仓库令牌。');
+    if (user.login.toLowerCase() !== owner) throw Error('请使用 ' + owner + ' 登录。');
     const head = (await request('/git/ref/heads/main', 'GET', null, candidate)).object.sha;
     const file = await request('/contents/published/index.json?ref=' + head, 'GET', null, candidate);
     const posts = JSON.parse(
@@ -56,7 +59,7 @@ const GitHub = (() => {
   }
   async function publish(entries, remove, progress) {
     const { head, posts } = base;
-    if ((await ref()) !== head) throw Error('远端已有新提交，请断开后重新连接，核对最新文章。');
+    if ((await ref()) !== head) throw Error('远端已有新提交，请退出后重新登录，核对最新文章。');
     const parent = await request('/git/commits/' + head);
     const changes = [];
     const next = posts.filter((p) => !entries.some((e) => e.post.slug === p.slug));

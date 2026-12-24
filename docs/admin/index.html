@@ -6,7 +6,7 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; connect-src 'self' https://api.github.com; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; connect-src 'self' https://api.github.com https://portfolio-login-zuckzhao1210.zuckzhao1210.workers.dev; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'none'"
     />
     <meta name="robots" content="noindex,nofollow" />
     <title>Portfolio · Markdown 选稿发布</title>
@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="studio.css" />
     <script defer src="vendor/markdown-it.min.js"></script>
     <script defer src="vendor/js-yaml.min.js"></script>
+    <script defer src="login.js"></script>
     <script defer src="github.js"></script>
     <script defer src="markdown.js"></script>
     <script defer src="studio.js"></script>
@@ -26,7 +27,7 @@
           <path d="M2 3h16v14H2zM8 3v14" /></svg
         >文稿库
       </button>
-      <button class="account" id="account">连接 GitHub</button>
+      <button class="account" id="account">使用 GitHub 登录</button>
       <div class="push"></div>
       <button id="options" aria-controls="meta" aria-expanded="true">发布设置</button>
       <button id="publish" class="dark" disabled>发布 (0)</button>
@@ -93,26 +94,6 @@
         </div>
       </main>
     </div>
-    <dialog id="auth">
-      <form>
-        <h2>连接 GitHub</h2>
-        <p>zuckzhao1210 / zuckzhao1210.github.io</p>
-        <label
-          >细粒度访问令牌<input type="password" id="token" autocomplete="off" spellcheck="false" required
-        /></label>
-        <p class="notice">仅授权此仓库的 Contents 读写权限。令牌仅保留在当前页面内存中。</p>
-        <a
-          href="https://github.com/settings/personal-access-tokens/new?name=Portfolio+Publisher&amp;target_name=zuckzhao1210&amp;contents=write"
-          target="_blank"
-          rel="noopener noreferrer"
-          >创建 GitHub 令牌 ↗</a
-        >
-        <p id="authError" role="alert"></p>
-        <div class="end">
-          <button type="button" id="cancel">取消</button><button type="submit" class="dark">连接</button>
-        </div>
-      </form>
-    </dialog>
     <dialog id="review">
       <form method="dialog">
         <h2 id="confirmTitle">发布</h2>
