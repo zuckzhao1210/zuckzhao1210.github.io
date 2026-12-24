@@ -80,7 +80,7 @@
           },
         });
       gsap.from('.signature > span', {
-        y: distance * 1.6,
+        y: document.querySelector('.home-footer') ? 8 : distance * 1.6,
         stagger: 0.12,
         ease: 'power2.out',
         scrollTrigger: { trigger: '.signature', start: 'clamp(top 91%)', end: 'max', scrub: 0.28 },
