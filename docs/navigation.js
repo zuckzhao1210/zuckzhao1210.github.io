@@ -21,6 +21,7 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
 </div>
 <button class="search-btn" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="/">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 1h8v2h2v2h2v7h-2v2h2v2h2v2h2v2h-4v-2h-2v-2h-2v-1H4v-2H2v-2H0V5h2V3h2zM5 3v2H3v6h2v2h6v-2h2V5h-2V3z"/></svg></button>
+<button class="language" type="button" data-language></button>
 <a class="nav-cta" href="about.html">About me <i class="arrow"></i></a>`
   );
   document.querySelector('footer').innerHTML = `
@@ -40,6 +41,10 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
 <div class="query"><input type="search" autofocus placeholder="Search" aria-label="Search site" autocomplete="off"><button aria-label="Close search">Esc</button></div>
 <div id="results" aria-live="polite"></div></dialog>`
   );
+  i18n.bind(header);
+  i18n.bind(document.querySelector('footer'));
+  i18n.bind(document.querySelector('#search'));
+  i18n.renderLanguage();
   const { page, section } = document.querySelector('main').dataset;
   const active =
     { archive: 'notes', post: section || 'notes', project: 'projects', note: 'notes' }[page] || page;

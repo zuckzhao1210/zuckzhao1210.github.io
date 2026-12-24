@@ -98,7 +98,7 @@ body main .hero.hero--split,
   align-items: center;
   justify-content: center;
   gap: 2vw;
-  padding: 2vw var(--pad) 0;
+  padding: 1vw var(--pad) 0;
   font-size: clamp(14px, 1.1vw, 18px);
   color: #476364;
   text-align: center;
@@ -256,7 +256,7 @@ body main .hero.hero--split,
   }
 }
 .signature img {
-  width: clamp(52px, 10vw, 170px);
+  width: clamp(27px, 6.2vw, 98px);
   border: 2px solid var(--brass);
 }
 .sunset i:nth-child(1) {
@@ -271,24 +271,6 @@ body main .hero.hero--split,
 .sunset i:nth-child(4) {
   background: var(--port);
 }
-.home-footer .foot-links {
-  padding-block: 2px !important;
-}
-.home-footer .captain-quote {
-  padding-top: 1vw;
-}
-.home-footer .signature {
-  overflow: clip;
-  gap: 1.5vw;
-  padding-block: 2vw !important;
-  font-size: 9.2vw;
-}
-.home-footer .signature img {
-  width: clamp(27px, 6.2vw, 98px);
-}
-.home-footer .sunset {
-  height: clamp(20px, 4.5vw, 81px);
-}
 article video {
   display: block;
   width: 100%;
@@ -302,4 +284,31 @@ article a[download] {
 }
 article :is(sup, li[id^='fn']) {
   scroll-margin-top: 1em;
+}
+
+.nav .language {
+  color: #ffce84;
+  border-left: 1px solid #385054;
+  width: var(--nav-h);
+  font-size: 14px;
+  font-weight: 700;
+}
+.nav .language:hover {
+  background: #25464a;
+}
+:lang(zh) .hero #hero-h {
+  line-height: 1.17;
+  letter-spacing: -0.02em;
+}
+html:lang(zh) :is(.page-head h1, #work-title, #about-title) {
+  letter-spacing: -0.02em;
+}
+@media (min-width: 851px) and (max-width: 1050px) {
+  .nav .nav__link, .nav .nav__logo, .nav .nav-cta {
+    padding-inline: 12px;
+  }
+  .nav .nav__logo {
+    padding-left: 0;
+  }
+  .nav .disclose { width: 28px; }
 }

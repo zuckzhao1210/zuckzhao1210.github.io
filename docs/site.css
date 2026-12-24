@@ -462,7 +462,7 @@ h2 {
   justify-content: space-between;
   gap: 20px;
   align-items: center;
-  padding-block: 26px !important;
+  padding-block: 2px !important;
   font-weight: 700;
 }
 .foot-links .admin-link {
@@ -479,11 +479,12 @@ h2 {
 }
 .signature {
   display: flex;
-  gap: 2.5vw;
+  overflow: clip;
+  gap: 1.5vw;
   align-items: center;
   justify-content: center;
-  padding-block: 6vw !important;
-  font: 800 16vw/1 var(--font-display);
+  padding-block: 2vw !important;
+  font: 800 9.2vw/1 var(--font-display);
   letter-spacing: -0.085em;
 }
 .signature.compact {
@@ -495,7 +496,7 @@ h2 {
 }
 .sunset {
   display: grid;
-  height: clamp(68px, 9vw, 162px);
+  height: clamp(20px, 4.5vw, 81px);
   overflow: hidden;
 }
 @media (max-width: 1023px) {

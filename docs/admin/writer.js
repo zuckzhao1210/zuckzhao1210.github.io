@@ -18,10 +18,10 @@ function renderMedia(f, previous) {
   const icon = harborIcons.resolve(f.icon ?? previous?.icon);
   const cover = coverSource(f.cover, previous);
   showImage($('#previewIcon'), icon ? '../' + harborIcons.path(icon) : null);
-  $('#iconName').textContent = harborIcons.names[icon] || '';
+  $('#iconName').textContent = ui(harborIcons.names[icon]) || '';
   showImage($('#previewCover'), cover);
   showImage($('#coverThumb'), cover);
-  $('#pickCover span').textContent = cover ? '更换封面' : '＋ 选择封面';
+  $('#pickCover span').textContent = cover ? ui('更换封面') : ui('＋ 选择封面');
   $('#clearCover').hidden = !cover;
   for (const b of $('#iconChoices').children) b.setAttribute('aria-pressed', b.dataset.key === icon);
   $('#summary').hidden = !f.description;
@@ -34,14 +34,18 @@ function iconCategory(category) {
     button.hidden = !Object.hasOwn(harborIcons[category], button.dataset.key);
 }
 for (const tab of $('#iconTabs').children) tab.onclick = () => iconCategory(tab.dataset.category);
-for (const [icon, label] of Object.entries(harborIcons.names)) {
+function iconButton(icon, label) {
   const b = node('button', '');
   b.dataset.key = icon;
-  b.setAttribute('aria-label', label);
+  b.setAttribute('aria-label', ui(label));
   const img = new Image();
   img.src = '../' + harborIcons.path(icon);
   img.alt = '';
   b.append(img);
+  return b;
+}
+for (const [icon, label] of Object.entries(harborIcons.names)) {
+  const b = iconButton(icon, label);
   b.onclick = () => {
     changed();
     active.icon = b.getAttribute('aria-pressed') === 'true' ? '' : icon;
@@ -57,7 +61,7 @@ function pickImage(button, input, onSelect) {
     e.target.value = '';
     for (const file of files) {
       if (supported.test(file.name)) onSelect(file);
-      else message('不支持的图片格式');
+      else message(ui('不支持的图片格式'));
     }
   };
 }
@@ -75,7 +79,7 @@ $('#clearCover').onclick = () => {
 function entryFrom(draft, title, body, cover, attachments) {
   const name = draft.name;
   const meta = {
-    title: title.trim() || draft.defaultTitle || '未命名文章',
+    title: title.trim() || draft.defaultTitle || ui('未命名文章'),
     section: sectionFor(draft, saved(draft)),
     slug: draft.slug || name,
     topic: topicFor(draft, saved(draft)),
@@ -106,7 +110,7 @@ function changed() {
   active.dirty = true;
   if (firstChange) updateList();
   active.version = (active.version || 0) + 1;
-  $('#draftStatus').textContent = '未保存';
+  $('#draftStatus').textContent = ui('未保存');
 }
 window.addEventListener('beforeunload', (event) => {
   if (library.some((f) => f.dirty)) {
@@ -124,7 +128,7 @@ function addDocuments(entries) {
 }
 function compose(section) {
   const name = section + '-' + Date.now();
-  const title = section === 'blog' ? '未命名博客' : '未命名笔记';
+  const title = section === 'blog' ? ui('未命名博客') : ui('未命名笔记');
   return addDocuments([
     {
       file: new File(['---\ntitle: ' + title + '\nsection: ' + section + '\n---\n'], name + '.md'),
@@ -150,10 +154,10 @@ $('#save').onclick = async () => {
     if (f.version === version) {
       f.dirty = false;
       updateList();
-      if (active === f) $('#draftStatus').textContent = '已保存到本地';
+      if (active === f) $('#draftStatus').textContent = ui('已保存到本地');
     }
   } catch (err) {
-    message('草稿保存失败 · ' + err.message);
+    message(ui('草稿保存失败 · ') + err.message);
   }
 };
 function download() {
@@ -168,7 +172,7 @@ async function publishedEntry(post, includeCover = false) {
   const base = new URL(urlFor(post), location.href);
   const get = async (name) => {
     const res = await fetch(new URL(name, base), { cache: 'no-store' });
-    if (!res.ok) throw Error('无法读取 ' + name);
+    if (!res.ok) throw Error(ui('无法读取 ') + name);
     return res;
   };
 
@@ -181,7 +185,7 @@ async function publishedEntry(post, includeCover = false) {
     const url = new URL(el.getAttribute(key), base);
     const name = url.pathname.split('/').pop();
     if (!/^(?:file|image)-\d+\.[a-z0-9]+$/.test(name) || url.href !== new URL(name, base).href)
-      throw Error('资源地址不匹配');
+      throw Error(ui('资源地址不匹配'));
     if (!attachments.has(name)) {
       const blob = await (await get(name)).blob();
       attachments.set(name, new File([blob], el.download || name, { type: blob.type }));
@@ -212,5 +216,8 @@ async function publishedEntry(post, includeCover = false) {
     const blob = await (await get(post.cover)).blob();
     cover = new File([blob], post.cover, { type: blob.type });
   }
-  return entryFrom(draft, post.title, md.turndown(root.innerHTML), cover, attachments);
+  const body = md.turndown(root.innerHTML);
+  const entry = entryFrom(draft, post.title, body, cover, attachments);
+  if (!includeCover) entry.source = { post, body };
+  return entry;
 }

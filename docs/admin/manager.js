@@ -16,18 +16,18 @@ function paginate(nav, total, page, size, select) {
   page = Math.max(1, Math.min(pages, page));
   nav.replaceChildren();
   nav.hidden = nav.id === 'openPager' && pages === 1;
-  const prev = node('button', '上一页'),
-    next = node('button', '下一页');
+  const prev = node('button', ui('上一页')),
+    next = node('button', ui('下一页'));
   prev.disabled = page === 1;
   next.disabled = page === pages;
   prev.onclick = () => select(page - 1);
   next.onclick = () => select(page + 1);
-  if (nav.id === 'recordPager') nav.append(node('span', total + ' 篇'));
+  if (nav.id === 'recordPager') nav.append(node('span', total + ui(' 篇')));
   nav.append(prev, node('span', page + ' / ' + pages), next);
   return page;
 }
 function closeDocument(f, trashed = false) {
-  if (!trashed && f.dirty && !confirm('放弃《' + titleOf(f) + '》未保存的修改并关闭？')) return;
+  if (!trashed && f.dirty && !confirm(ui('放弃《') + titleOf(f) + ui('》未保存的修改并关闭？'))) return;
   library = library.filter((doc) => doc !== f);
   if (f !== active) {
     updateList();
@@ -46,7 +46,7 @@ function reportError(error) {
 }
 async function trashDocument(f, id = f?.draftId) {
   const title = f ? titleOf(f) : localRecords.find((row) => row.id === id)?.title;
-  if (!confirm('将《' + title + '》移到本机回收站？不会影响线上文章或原始文件。')) return;
+  if (!confirm(ui('将《') + title + ui('》移到本机回收站？不会影响线上文章或原始文件。'))) return;
   if (f) {
     await load(f);
     if (!f.loaded) throw Error(f.issue);
@@ -57,15 +57,15 @@ async function trashDocument(f, id = f?.draftId) {
     if (version === f.version) await closeDocument(f, true);
     else f.draftId = crypto.randomUUID();
   } else await drafts.trash(id);
-  if (manager.open) await refreshRecords('已移入回收站');
-  else message('已移入本机回收站');
+  if (manager.open) await refreshRecords(ui('已移入回收站'));
+  else message(ui('已移入本机回收站'));
 }
 $('#trashCurrent').onclick = () => trashDocument(active).catch(reportError);
 function openManager(key, pick = false) {
   if (!GitHub.connected) return;
   folder = key;
   $('#folders').hidden = pick;
-  $('#managerTitle span').textContent = pick ? '选择要更新的文章' : '文稿管理';
+  $('#managerTitle span').textContent = pick ? ui('选择要更新的文章') : ui('文稿管理');
   if (!manager.open) manager.showModal();
   return refreshRecords();
 }
@@ -89,12 +89,12 @@ async function refreshRecords(notice = '') {
   const epoch = ++listing;
   $('#records').replaceChildren();
   $('#recordPager').replaceChildren();
-  $('#managerStatus').textContent = '读取中…';
+  $('#managerStatus').textContent = ui('读取中…');
   let rows = [];
   try {
     rows = await drafts.list();
   } catch (err) {
-    notice = '本地草稿读取失败 · ' + err.message;
+    notice = ui('本地草稿读取失败 · ') + err.message;
   }
   if (epoch !== listing || !manager.open) return;
   localRecords = rows;
@@ -102,7 +102,7 @@ async function refreshRecords(notice = '') {
   for (const b of $('#folders').children) {
     const key = b.dataset.folder;
     b.setAttribute('aria-pressed', key === folder);
-    b.textContent = folderNames[key] + ' ' + rowsFor(key).length;
+    b.textContent = ui(folderNames[key]) + ' ' + rowsFor(key).length;
   }
   const subjects = [
     ...new Set(
@@ -110,10 +110,10 @@ async function refreshRecords(notice = '') {
         .map((p) => p.topic)
         .filter(Boolean)
     ),
-  ].sort((a, b) => a.localeCompare(b, 'zh'));
+  ].sort((a, b) => a.localeCompare(b, i18n.lang));
   $('#subject').replaceChildren(
-    new Option('全部主题', ''),
-    new Option('未分类', '-'),
+    new Option(ui('全部主题'), ''),
+    new Option(ui('未分类'), '-'),
     ...subjects.map((s) => new Option(s, 'topic:' + s))
   );
   const view = views[folder];
@@ -135,9 +135,9 @@ function drawRecords() {
   );
   rows.sort((a, b) =>
     view.order === 'title'
-      ? a.title.localeCompare(b.title, 'zh')
+      ? a.title.localeCompare(b.title, i18n.lang)
       : (timestamp(b) - timestamp(a)) * (view.order === 'old' ? -1 : 1) ||
-        a.title.localeCompare(b.title, 'zh')
+        a.title.localeCompare(b.title, i18n.lang)
   );
   const list = $('#records');
   list.replaceChildren();
@@ -150,7 +150,7 @@ function drawRecords() {
   for (const row of rows.slice((view.page - 1) * size, view.page * size)) list.append(recordRow(row));
   if (!rows.length)
     list.append(
-      node('p', rowsFor(folder).length ? '没有匹配的文稿' : folderNames[folder] + '暂无文稿', 'empty-folder')
+      node('p', rowsFor(folder).length ? ui('没有匹配的文稿') : ui(folderNames[folder]) + ui('暂无文稿'), 'empty-folder')
     );
 }
 function recordRow(record) {
@@ -161,18 +161,22 @@ function recordRow(record) {
   const stamp =
     folder === 'live'
       ? record.date
-      : new Date(timestamp(record)).toLocaleString('zh-CN', { dateStyle: 'short', timeStyle: 'short' });
+      : new Date(timestamp(record)).toLocaleString(document.documentElement.lang, { dateStyle: 'short', timeStyle: 'short' });
   const extra =
-    folder === 'draft' && (current?.dirty ? '有未保存修改' : catalog.has(slug) ? '有线上版本' : '');
+    folder === 'draft' && (current?.dirty ? ui('有未保存修改') : catalog.has(slug) ? ui('有线上版本') : '');
   summary.append(
     node('strong', title),
     node(
       'small',
-      [sectionFor(record) === 'blog' ? '博客' : '笔记', topic || '未分类', stamp, extra, record.issue]
+      [sectionFor(record) === 'blog' ? ui('博客') : ui('笔记'), topic || ui('未分类'), stamp, extra, ui(record.issue)]
         .filter(Boolean)
         .join(' · ')
     )
   );
+  if (folder === 'live') {
+    const details = [ui(harborIcons.names[harborIcons.resolve(record.icon)]), ...splitTags(record.tags).map(t => '#' + t)];
+    if (details.some(Boolean)) summary.append(node('small', details.filter(Boolean).join(' · ')));
+  }
   if (slug) summary.append(node('small', '/posts/' + slug + '/', 'record-path'));
   const tools = node('div', '', 'record-actions');
   const action = (label, fn, cls = '') => {
@@ -190,31 +194,31 @@ function recordRow(record) {
     tools.append(b);
   };
   if ($('#folders').hidden) {
-    action('选用', () => {
+    action(ui('选用'), () => {
       manager.close();
       setTarget(slug);
     });
   } else if (folder === 'trash') {
-    action('恢复', async () => {
+    action(ui('恢复'), async () => {
       await drafts.restore(id);
-      await refreshRecords('已恢复到草稿箱');
+      await refreshRecords(ui('已恢复到草稿箱'));
     });
     action(
-      '彻底删除',
+      ui('彻底删除'),
       async () => {
-        if (!confirm('永久删除《' + title + '》及其本地历史和附件？此操作无法撤销。')) return;
+        if (!confirm(ui('永久删除《') + title + ui('》及其本地历史和附件？此操作无法撤销。'))) return;
         await drafts.purge(id);
-        await refreshRecords('已彻底删除');
+        await refreshRecords(ui('已彻底删除'));
       },
       'danger'
     );
   } else if (folder === 'live') {
-    const visit = node('a', '查看');
+    const visit = node('a', ui('查看'));
     visit.href = urlFor(record);
     visit.target = '_blank';
     visit.rel = 'noopener';
     tools.append(visit);
-    action('编辑', async () => {
+    action(ui('编辑'), async () => {
       const existing = library.find((f) => f.target === slug && f.loaded);
       const entry = existing || (await publishedEntry(record));
       if (!manager.open || !GitHub.connected) return;
@@ -222,11 +226,12 @@ function recordRow(record) {
       if (existing) await openDoc(existing);
       else {
         await addDocuments([entry]);
-        message('已从发布内容还原 Markdown，请核对排版。');
+        message(ui('已从发布内容还原 Markdown，请核对排版。'));
       }
     });
+    action(ui('修改信息'), () => editPostInfo(record), 'edit-info');
     action(
-      '撤回',
+      ui('撤回'),
       () => {
         manager.close();
         return review(slug);
@@ -234,28 +239,83 @@ function recordRow(record) {
       'danger'
     );
   } else {
-    action('编辑', async () => {
+    action(ui('编辑'), async () => {
       const entry = current || (await drafts.get(id))?.entry;
-      if (!entry) throw Error('找不到本地草稿');
+      if (!entry) throw Error(ui('找不到本地草稿'));
       manager.close();
       if (current) await openDoc(current);
       else await addDocuments([entry]);
     });
-    if (record.versions) action('历史', () => showHistory(record));
-    action('删除', () => trashDocument(current, id), 'danger');
+    if (record.versions) action(ui('历史'), () => showHistory(record));
+    action(ui('删除'), () => trashDocument(current, id), 'danger');
   }
   row.append(summary, tools);
   return row;
+}
+function editPostInfo(post) {
+  const info = $('#postInfo');
+  $('#infoTitle').value = post.title;
+  $('#infoSection').value = sectionFor(post);
+  $('#infoTopic').value = post.topic || '';
+  $('#infoTags').value = splitTags(post.tags).join(', ');
+  $('#infoDescription').value = post.description || '';
+  const choices = $('#infoTopics');
+  choices.replaceChildren();
+  const selectTopic = () => {
+    for (const b of choices.children)
+      b.setAttribute('aria-pressed', b.textContent === $('#infoTopic').value.trim());
+  };
+  for (const topic of new Set([...catalog.values()].map(p => p.topic).filter(Boolean))) {
+    const b = node('button', topic);
+    b.onclick = () => {
+      $('#infoTopic').value = topic;
+      selectTopic();
+    };
+    choices.append(b);
+  }
+  $('#infoTopic').oninput = selectTopic;
+  selectTopic();
+
+  const icons = $('#infoIcons');
+  let icon = post.icon;
+  function selectIcon(key) {
+    icon = key;
+    const id = harborIcons.resolve(icon);
+    $('#infoIconName').textContent = ui(harborIcons.names[id]) || ui('默认');
+    for (const b of icons.children) b.setAttribute('aria-pressed', b.dataset.key === id);
+  }
+  icons.replaceChildren();
+  for (const [key, label] of Object.entries(harborIcons.names)) {
+    const b = iconButton(key, label);
+    b.onclick = () => selectIcon(harborIcons.resolve(icon) === key ? '' : key);
+    icons.append(b);
+  }
+  selectIcon(icon);
+  $('#infoCancel').onclick = () => info.close();
+  $('#infoReview').onclick = () => {
+    const updated = {
+      ...post,
+      title: $('#infoTitle').value.trim() || post.title,
+      section: $('#infoSection').value,
+      topic: $('#infoTopic').value.trim(),
+      tags: splitTags($('#infoTags').value),
+      description: $('#infoDescription').value.trim(),
+    };
+    if (icon) updated.icon = icon;
+    else delete updated.icon;
+    return review('', updated);
+  };
+  info.showModal();
 }
 async function showHistory(record) {
   const versions = $('#versions');
   const savedRecord = await drafts.get(record.id);
   if (!manager.open || !savedRecord) return;
-  $('#versionTitle').textContent = '历史版本 · ' + record.title;
+  $('#versionTitle').textContent = ui('历史版本 · ') + record.title;
   const list = $('#versionList');
   list.replaceChildren();
   for (const previous of savedRecord.history || []) {
-    const restore = node('button', '恢复副本 · ' + new Date(previous.updated).toLocaleString());
+    const restore = node('button', ui('恢复副本 · ') + new Date(previous.updated).toLocaleString());
     restore.onclick = () => {
       versions.close();
       manager.close();

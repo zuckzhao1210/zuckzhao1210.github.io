@@ -149,7 +149,6 @@ header button[aria-expanded='true'] {
   box-shadow: inset 0 -2px var(--gold);
 }
 #account {
-  margin-left: auto;
   background: transparent;
   border: 0;
   color: #d9f9ee;
@@ -390,7 +389,7 @@ label {
   border-radius: 4px;
 }
 #bodyCovers,
-#topicChoices {
+:is(#topicChoices, #infoTopics) {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
@@ -402,7 +401,7 @@ label {
   margin-top: 16px;
 }
 #bodyCovers:empty,
-#topicChoices:empty,
+:is(#topicChoices, #infoTopics):empty,
 #issue:empty {
   display: none;
 }
@@ -432,17 +431,18 @@ label {
   background: var(--ink);
   color: #fff7e2;
 }
-#iconName {
+#iconName,
+#infoIconName {
   font-weight: 500;
   font-size: 12px;
   color: var(--sea);
 }
-#iconChoices {
+:is(#iconChoices, #infoIcons) {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
 }
-#iconChoices button {
+:is(#iconChoices, #infoIcons) button {
   display: block;
   min-height: 0;
   aspect-ratio: 1;
@@ -452,32 +452,32 @@ label {
   border-radius: 3px;
   overflow: hidden;
 }
-#iconChoices img {
+:is(#iconChoices, #infoIcons) img {
   display: block;
   width: 100%;
   height: auto;
 }
-#iconChoices button:hover,
-#iconChoices button:focus-visible {
+:is(#iconChoices, #infoIcons) button:hover,
+:is(#iconChoices, #infoIcons) button:focus-visible {
   outline: 2px solid var(--sea);
   outline-offset: 1px;
 }
-#iconChoices button[aria-pressed='true'] {
+:is(#iconChoices, #infoIcons) button[aria-pressed='true'] {
   outline: 2px solid #b27519;
   outline-offset: 1px;
   border-color: #ffd883;
 }
-#topicChoices {
+:is(#topicChoices, #infoTopics) {
   margin-top: -9px;
 }
-#topicChoices button {
+:is(#topicChoices, #infoTopics) button {
   font-size: 12px;
   background: #ede6d7;
   padding: 4px 8px;
   min-height: 24px;
   overflow-wrap: anywhere;
 }
-#topicChoices button[aria-pressed='true'] {
+:is(#topicChoices, #infoTopics) button[aria-pressed='true'] {
   background: var(--sea);
   color: white;
 }

@@ -85,8 +85,8 @@
         ease: 'power2.out',
         scrollTrigger: {
           trigger: '.signature',
-          // The shorter home footer needs the full distance from entering the viewport to the page end.
-          start: document.querySelector('.home-footer') ? 'clamp(top bottom)' : 'clamp(top 91%)',
+          // The shorter footer needs the full distance from entering the viewport to the page end.
+          start: 'clamp(top bottom)',
           end: 'max',
           scrub: 0.28,
         },

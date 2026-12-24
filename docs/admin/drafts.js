@@ -15,7 +15,7 @@ const drafts = (() => {
         };
         tx.onabort = () => {
           db.close();
-          reject(tx.error || Error('草稿操作未完成'));
+          reject(tx.error || Error(ui('草稿操作未完成')));
         };
       };
     });
@@ -34,7 +34,7 @@ const drafts = (() => {
       };
       return () => applied;
     }).then((ok) => {
-      if (!ok) throw Error('草稿状态已改变，请重新打开文稿管理。');
+      if (!ok) throw Error(ui('草稿状态已改变，请重新打开文稿管理。'));
     });
   }
   async function save(entry, trash = false) {
@@ -91,7 +91,7 @@ const drafts = (() => {
         const { section, topic, tags, slug } = jsyaml.load(header[1], { schema: jsyaml.JSON_SCHEMA });
         Object.assign(row, { section, topic, tags, slug });
       } catch {
-        row.issue = '旧草稿属性无法读取';
+        row.issue = ui('旧草稿属性无法读取');
       }
     }
     return rows;

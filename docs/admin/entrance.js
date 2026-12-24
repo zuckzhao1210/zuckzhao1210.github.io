@@ -1,12 +1,15 @@
 'use strict';
 const studioSession = (() => {
   const gate = document.querySelector('#entrance');
-  const button = gate.querySelector('button');
+  const button = gate.querySelector('#signIn');
   const label = button.querySelector('span');
   const status = gate.querySelector('[role=status]');
-  let attempt,
-    workspace,
-    ready = false;
+  let attempt, workspace, ready = false;
+  i18n.bind(gate);
+  i18n.watch(() => {
+    label.textContent = ui(attempt ? '取消登录' : workspace && !ready ? '刷新重试' : '使用 GitHub 登录');
+    document.title = ui(gate.hidden ? '比尔吉沃特创作中心' : '登录 · 比尔吉沃特创作中心');
+  });
 
   function lock(text = '') {
     attempt?.abort();
@@ -17,7 +20,7 @@ const studioSession = (() => {
       for (const dialog of workspace.querySelectorAll('dialog[open]')) dialog.close('cancel');
       for (const menu of workspace.querySelectorAll('[popover]:popover-open')) menu.hidePopover();
     }
-    document.title = '登录 · 比尔吉沃特创作中心';
+    document.title = ui('登录 · 比尔吉沃特创作中心');
     gate.hidden = false;
     status.textContent = text;
   }
@@ -28,7 +31,7 @@ const studioSession = (() => {
       script.async = false;
       script.src = source.getAttribute('src');
       script.onload = resolve;
-      script.onerror = () => reject(Error('创作中心加载失败，请刷新重试。'));
+      script.onerror = () => reject(Error(ui('创作中心加载失败，请刷新重试。')));
       document.head.append(script);
     });
   }
@@ -40,34 +43,36 @@ const studioSession = (() => {
     const controller = new AbortController();
     attempt = controller;
     const { signal } = controller;
-    label.textContent = '取消登录';
-    status.textContent = '正在等待 GitHub 授权…';
+    label.textContent = ui('取消登录');
+    status.textContent = ui('正在等待 GitHub 授权…');
     try {
       const candidate = await authorize(signal);
       signal.throwIfAborted();
-      status.textContent = '正在核对账号和仓库权限…';
+      status.textContent = ui('正在核对账号和仓库权限…');
       const result = await GitHub.connect(candidate);
       signal.throwIfAborted();
       button.disabled = true;
       if (!ready) {
-        status.textContent = '正在加载创作中心…';
+        status.textContent = ui('正在加载创作中心…');
         document.body.append(document.querySelector('#studioTemplate').content);
         workspace = document.querySelector('#workspace');
+        i18n.bind(workspace);
+        i18n.renderLanguage();
         const scripts = document.querySelector('#editorScripts').content.querySelectorAll('script');
         await Promise.all([...scripts].map(loadScript));
-        if (typeof enterStudio !== 'function') throw Error('创作中心加载失败，请刷新重试。');
+        if (typeof enterStudio !== 'function') throw Error(ui('创作中心加载失败，请刷新重试。'));
         ready = true;
       }
       signal.throwIfAborted();
-      if (!GitHub.connected) throw Error('请重新登录。');
+      if (!GitHub.connected) throw Error(ui('请重新登录。'));
       enterStudio(result.posts);
       gate.hidden = true;
       workspace.hidden = false;
       workspace.inert = false;
-      document.title = '比尔吉沃特创作中心';
+      document.title = ui('比尔吉沃特创作中心');
     } catch (error) {
       const cancelled = signal.aborted;
-      lock(cancelled ? '已取消登录。' : error.message);
+      lock(cancelled ? ui('已取消登录。') : error.message);
       if (!cancelled && error.link) {
         const link = document.createElement('a');
         link.href = error.link;
@@ -79,9 +84,9 @@ const studioSession = (() => {
     } finally {
       attempt = null;
       button.disabled = false;
-      label.textContent = '使用 GitHub 登录';
+      label.textContent = ui('使用 GitHub 登录');
       if (workspace && !ready) {
-        label.textContent = '刷新重试';
+        label.textContent = ui('刷新重试');
         button.onclick = () => location.reload();
       }
     }

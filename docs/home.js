@@ -1,5 +1,7 @@
 (() => {
   const data = window.homepage || {};
+  const { t, watch } = i18n;
+  const copyFor = key => i18n.lang === 'zh' ? data.zh?.[key] ?? data[key] : data[key];
   const $ = (selector) => document.querySelector(selector);
   const sectionIcons = {
     projects: 'cutlass',
@@ -48,6 +50,10 @@
 
   const page = $('main').dataset.page;
   const params = new URLSearchParams(location.search);
+  if (page === 'post') {
+    i18n.bind($('.page-head > a'));
+    watch(() => $('.read-grid nav').setAttribute('aria-label', t('Contents')));
+  } else i18n.bind($('main'));
   if (Object.hasOwn(sectionIcons, page)) $('.page-head h1').prepend(badge(sectionIcons[page]));
   const name = data.name || $('[data-name]').textContent;
   const groups = {};
@@ -110,25 +116,30 @@
     archive: 'Archive',
     about: 'About me',
   };
-  document.title =
+  watch(() => {
+    document.title =
     page === 'post'
       ? $('h1').textContent + ' · ' + name
       : page
-        ? (pages[page] || 'Details') + ' · ' + name
+        ? t(pages[page] || 'Details') + ' · ' + name
         : name;
+  });
   document.querySelectorAll('[data-name]').forEach((el) => (el.textContent = name));
   if (data.footerQuote) {
-    const quote = element('p', data.footerQuote, 'captain-quote');
+    const quote = element('p', '', 'captain-quote');
+    watch(() => quote.textContent = copyFor('footerQuote'));
     $('.foot-links').after(quote);
   }
   if (Array.from(name).length > 10) $('.signature').classList.add('compact');
   if (!page) {
-    if (data.headline) $('#hero-h').textContent = data.headline;
-    if (data.intro) $('.hero__lead p').textContent = data.intro;
-    $('.hero__lead span').textContent = data.introAuthor || '';
+    watch(() => {
+      if (data.headline) $('#hero-h').textContent = copyFor('headline');
+      if (data.intro) $('.hero__lead p').textContent = copyFor('intro');
+      $('.hero__lead span').textContent = copyFor('introAuthor') || '';
+    });
   }
   if ($('#bio')) {
-    if (data.bio) $('#bio').textContent = data.bio;
+    if (data.bio) watch(() => $('#bio').textContent = copyFor('bio'));
     if (data.avatar) $('#avatar').src = data.avatar;
     for (const contact of data.links || []) {
       const url = linkURL(contact.url, true);
@@ -138,8 +149,8 @@
     }
   }
   if (page !== 'post')
-    $('meta[name=description]').content =
-      (page === 'about' && data.bio) || (page ? document.title : data.intro || name);
+    watch(() => $('meta[name=description]').content =
+      (page === 'about' && copyFor('bio')) || (page ? document.title : copyFor('intro') || name));
 
   function artFor(item) {
     if (item.cover) {
@@ -181,14 +192,17 @@
       'twisted-fate': ['graves', 'cards'],
       compass: ['lantern', 'anchor'],
     };
-    return card({ title: 'No ' + type + ' yet.', icon, companions: companions[icon] });
+    const placeholder = card({ title: 'No ' + type + ' yet.', icon, companions: companions[icon] });
+    i18n.bind(placeholder);
+    return placeholder;
   }
   const collection = $('#collection');
   function filters(choices) {
     const bar = element('nav', '', 'filters');
-    bar.setAttribute('aria-label', 'Filter');
-    for (const [label, url, current] of choices) {
+    watch(() => bar.setAttribute('aria-label', t('Filter')));
+    for (const [label, url, current, localize] of choices) {
       const a = element('a', label);
+      if (localize) i18n.bind(a);
       a.href = url;
       if (current) a.setAttribute('aria-current', 'page');
       bar.append(a);
@@ -211,7 +225,12 @@
   }
   function row(item) {
     const a = link(item.title, item.href);
-    const byline = element('span', [item.date, pages[item.type]].filter(Boolean).join(' / '), 'mono');
+    const byline = element('span', '', 'mono');
+    const label = document.createTextNode('');
+    const update = () => label.data = [item.date, t(pages[item.type])].filter(Boolean).join(' / ');
+    if (item.text) update();
+    else watch(update);
+    byline.append(label);
     byline.prepend(badge(iconFor(item)));
     a.prepend(byline);
     return a;
@@ -228,7 +247,7 @@
         [prev, 'Previous project', -1],
         [next, 'Next project', 1],
       ]) {
-        btn.setAttribute('aria-label', label);
+        watch(() => btn.setAttribute('aria-label', t(label)));
         btn.append(element('i', '', 'arrow'));
         btn.onclick = () => track.scrollBy({ left: offset * track.clientWidth });
       }
@@ -251,7 +270,7 @@
     const options = [...new Set(list.flatMap((i) => i.tags))];
     if (options.length || tag)
       filters([
-        ['All', page + '.html', !tag],
+        ['All', page + '.html', !tag, true],
         ...options.map((t) => ['#' + t, page + '.html?tag=' + encodeURIComponent(t), t === tag]),
       ]);
     const matches = tag ? list.filter((i) => i.tags.includes(tag)) : list;
@@ -263,7 +282,7 @@
     const selected = params.get('topic');
     if (noteTopics.length || tag || selected)
       filters([
-        ['All', 'notes.html', !selected && !tag],
+        ['All', 'notes.html', !selected && !tag, true],
         ...noteTopics.map(({ name, href }) => [name, href, name === selected]),
       ]);
     if (tag) collection.append(element('h2', '#' + tag));
@@ -272,7 +291,8 @@
       const matches = tag ? notes.filter((i) => i.tags.includes(tag)) : notes;
       if (!matches.length) continue;
       const section = element('section', '', 'note-group');
-      const heading = element('h2', name || '未分类');
+      const heading = element('h2', name || 'Uncategorized');
+      if (!name) i18n.bind(heading);
       heading.append(element('span', String(matches.length).padStart(2, '0'), 'mono'));
       section.append(heading, ...matches.map(card));
       collection.append(section);
@@ -290,15 +310,19 @@
     const tag = params.get('tag');
     const selected = params.get('topic');
     filters([
-      ['All', topic(), !type && !tag && !selected],
-      ...types.map((t) => [pages[t], topic('', t), type === t && !tag && !selected]),
+      ['All', topic(), !type && !tag && !selected, true],
+      ...types.map((t) => [pages[t], topic('', t), type === t && !tag && !selected, true]),
     ]);
     const topics = byTopic(items);
     topics.delete('');
     if (tag || selected) {
       collection.append(element('h2', tag ? '#' + tag : selected));
       const matches = tag ? items.filter((i) => i.tags.includes(tag)) : topics.get(selected) || [];
-      if (!matches.length) collection.append(element('p', 'No matches.'));
+      if (!matches.length) {
+        const empty = element('p', 'No matches.');
+        i18n.bind(empty);
+        collection.append(empty);
+      }
       collection.append(...matches.map(row));
     } else if (!topics.size) collection.append(empty('topics', 'anchor'));
     else
@@ -320,7 +344,9 @@
     if (!byYear.size) collection.append(empty('notes', 'lantern'));
     for (const year of [...byYear.keys()].sort((a, b) => (Number(b) || 0) - (Number(a) || 0))) {
       const items = byYear.get(year).sort((a, b) => String(b.date).localeCompare(String(a.date)));
-      collection.append(element('h2', year), ...items.map(row));
+      const heading = element('h2', year);
+      if (year === 'Undated') i18n.bind(heading);
+      collection.append(heading, ...items.map(row));
     }
   }
   if (page === 'project' || page === 'note') {
@@ -329,9 +355,11 @@
     const item = list.find((i) => i.id === params.get('id'));
     const back = $('.page-head a');
     back.href = type + '.html';
-    back.textContent = pages[type];
-    $('h1').textContent = item?.title || 'Entry not found';
-    document.title = $('h1').textContent + ' · ' + name;
+    watch(() => {
+      back.textContent = t(pages[type]);
+      $('h1').textContent = item?.title || t('Entry not found');
+      document.title = $('h1').textContent + ' · ' + name;
+    });
     if (item?.post) {
       location.replace(item.href);
       return;
@@ -349,8 +377,11 @@
         copy.append(a);
       }
       const external = linkURL(item.url);
-      if (external)
-        copy.append(link(page === 'note' ? 'Read original' : 'Visit project', external, 'btn btn--primary'));
+      if (external) {
+        const button = link(page === 'note' ? 'Read original' : 'Visit project', external, 'btn btn--primary');
+        i18n.bind(button);
+        copy.append(button);
+      }
       intro.append(copy, artFor(item));
       collection.append(intro);
       if (item.body)
@@ -361,11 +392,11 @@
     }
   }
   const searchIndex = [
-    { title: 'Home', href: './', text: [name, data.intro, data.headline] },
+    { title: 'Home', href: './', text: [name, data.intro, data.headline, data.zh?.intro, data.zh?.headline] },
     ...Object.entries(pages).map(([id, title]) => ({
       title,
       href: id + '.html',
-      text: id === 'about' ? [data.bio] : [],
+      text: id === 'about' ? [data.bio, data.zh?.bio] : [],
     })),
     ...all.map((i) => ({
       title: i.title,
@@ -381,10 +412,10 @@
   input.oninput = () => {
     const query = input.value.trim().toLowerCase();
     const matches = searchIndex.filter((i) =>
-      query ? [i.title, ...i.text].join(' ').toLowerCase().includes(query) : !i.type
+      query ? [i.title, i.type ? '' : t(i.title), ...i.text].join(' ').toLowerCase().includes(query) : !i.type
     );
-    results.replaceChildren(...matches.map((i) => (i.type ? row(i) : link(i.title, i.href))));
-    if (!matches.length) results.append(element('p', 'No results.'));
+    results.replaceChildren(...matches.map((i) => (i.type ? row(i) : link(t(i.title), i.href))));
+    if (!matches.length) results.append(element('p', t('No results.')));
   };
   input.onkeydown = (e) => {
     if (e.isComposing) return;
@@ -406,7 +437,9 @@
     const panel = document.getElementById(tab.getAttribute('aria-controls'));
     panel.append(...list.slice(0, 3).map(card));
     if (!list.length) panel.append(empty(tab.id, index ? 'compass' : 'ship'));
-    panel.append(link('View all ' + tab.id, tab.id + '.html', 'btn btn--primary'));
+    const more = link('View all ' + tab.id, tab.id + '.html', 'btn btn--primary');
+    i18n.bind(more);
+    panel.append(more);
     tab.onclick = () => {
       history.replaceState(null, '', '#' + tab.id);
       select(tab.id);

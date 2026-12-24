@@ -10,7 +10,7 @@ async function authorize(signal) {
   const state = random(),
     verifier = random();
   const popup = window.open('about:blank', '_blank', 'popup,width=620,height=760');
-  if (!popup) throw Error('浏览器拦截了 GitHub 登录窗口，请允许弹窗后重试。');
+  if (!popup) throw Error(ui('浏览器拦截了 GitHub 登录窗口，请允许弹窗后重试。'));
   popup.opener = null;
   const channel = new BroadcastChannel('portfolio-login-' + state);
   try {
@@ -18,13 +18,13 @@ async function authorize(signal) {
     const challenge = base64url(new Uint8Array(hash));
     signal.throwIfAborted();
     const code = await new Promise((resolve, reject) => {
-      const timer = setTimeout(() => reject(Error('登录超时，请重试。')), 600000);
+      const timer = setTimeout(() => reject(Error(ui('登录超时，请重试。'))), 600000);
       signal.addEventListener(
         'abort',
         () => {
           clearTimeout(timer);
           popup.close();
-          reject(Error('取消登录'));
+          reject(Error(ui('取消登录')));
         },
         { once: true }
       );
@@ -32,7 +32,7 @@ async function authorize(signal) {
         if (event.data?.state !== state) return;
         clearTimeout(timer);
         channel.postMessage('received');
-        if (!event.data.code || event.data.error) reject(Error('GitHub 授权未完成。'));
+        if (!event.data.code || event.data.error) reject(Error(ui('GitHub 授权未完成。')));
         else resolve(event.data.code);
       };
       popup.location.replace(oauthOrigin + '/login?' + new URLSearchParams({ state, challenge }));
@@ -49,19 +49,19 @@ async function authorize(signal) {
     const data = await response.json();
     if (!response.ok || !data.access_token) {
       const reasons = {
-        owner: '请使用 zuckzhao1210 登录。',
-        installation: '请为 zuckzhao1210 安装主页应用 zuckzhaopage。',
-        contents: '应用缺少 Contents 读写权限。请修改权限并批准更新。',
-        repository: '请仅授权 zuckzhao1210.github.io 仓库。',
-        authorization: '授权码无效或已过期，请重新登录。',
+        owner: ui('请使用 zuckzhao1210 登录。'),
+        installation: ui('请为 zuckzhao1210 安装主页应用 zuckzhaopage。'),
+        contents: ui('应用缺少 Contents 读写权限。请修改权限并批准更新。'),
+        repository: ui('请仅授权 zuckzhao1210.github.io 仓库。'),
+        authorization: ui('授权码无效或已过期，请重新登录。'),
       };
-      const problem = Error(reasons[data.error] || 'GitHub 登录服务暂时不可用，请稍后重试。');
+      const problem = Error(reasons[data.error] || ui('GitHub 登录服务暂时不可用，请稍后重试。'));
       if (data.error === 'installation' || data.error === 'repository') {
         problem.link = 'https://github.com/settings/apps/zuckzhaopage/installations';
-        problem.label = '管理安装 ↗';
+        problem.label = ui('管理安装 ↗');
       } else if (data.error === 'contents') {
         problem.link = 'https://github.com/settings/apps/zuckzhaopage/permissions';
-        problem.label = '配置权限 ↗';
+        problem.label = ui('配置权限 ↗');
       }
       throw problem;
     }

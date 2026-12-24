@@ -39,7 +39,7 @@ bodyInput.addEventListener('scroll', () => {
 });
 function count() {
   $('#wordCount').textContent =
-    Array.from(bodyInput.value.replace(/\s/g, '')).length.toLocaleString() + ' 字';
+    Array.from(bodyInput.value.replace(/\s/g, '')).length.toLocaleString() + ui(' 字');
 }
 function resetEditor() {
   active.undo ??= [];
@@ -127,7 +127,7 @@ function wrap(left, hint, right = left, block = false) {
     if (start && !text.slice(0, start).endsWith('\n\n')) left = '\n\n' + left;
     if (end < text.length) right += '\n\n';
   }
-  const content = sel || hint;
+  const content = sel || ui(hint);
   replace(left + content + right, start, end, left.length, content.length);
 }
 function block(markup) {
@@ -158,7 +158,7 @@ function menu(button, options, cls = '') {
   popup.className = cls;
   popup.replaceChildren();
   for (const [label, action] of options) {
-    const b = node('button', label);
+    const b = node('button', ui(label));
     b.onclick = () => {
       popup.hidePopover();
       action(button);
@@ -172,10 +172,10 @@ function menu(button, options, cls = '') {
 }
 function ask(title, fields, done) {
   const dialog = $('#insert');
-  $('#insert h2').textContent = title;
+  $('#insert h2').textContent = ui(title);
   $('#fields').replaceChildren();
   const inputs = fields.map(([name, value, type = 'text']) => {
-    const label = node('label', name);
+    const label = node('label', ui(name));
     const input = node('input', '');
     input.type = type;
     input.value = value;
@@ -221,7 +221,7 @@ function table() {
       const row = (value) => '| ' + Array.from({ length: +columns }, (_, i) => value(i)).join(' | ') + ' |';
       block(
         [
-          row((i) => '列 ' + (i + 1)),
+          row((i) => ui('列 ') + (i + 1)),
           row(() => '---'),
           ...Array.from({ length: +rows }, () => row(() => ' ')),
         ].join('\n')
@@ -234,8 +234,9 @@ function note() {
   let i = 1;
   while (text.includes('[^' + i + ']')) i++;
   const mark = '[^' + i + ']';
-  const result = text.slice(0, end) + mark + text.slice(end) + '\n\n' + mark + ': 注释内容';
-  replace(result, 0, text.length, result.length - 4, 4);
+  const hint = ui('注释内容');
+  const result = text.slice(0, end) + mark + text.slice(end) + '\n\n' + mark + ': ' + hint;
+  replace(result, 0, text.length, result.length - hint.length, hint.length);
 }
 function outline(b) {
   const { text } = state();
@@ -257,13 +258,13 @@ function outline(b) {
       ]);
     }
   if (options.length) menu(b, options);
-  else message('正文暂无标题');
+  else message(ui('正文暂无标题'));
 }
 
 function insertFile(file) {
   const picture = supported.test(file.name);
   if (!picture && !/\.(mp4|webm|pdf|zip|docx?|xlsx?|pptx?|csv|txt)$/i.test(file.name))
-    return message('不支持该文件格式 · ' + file.name);
+    return message(ui('不支持该文件格式 · ') + file.name);
   const key = 'asset-' + crypto.randomUUID() + '.' + file.name.split('.').pop().toLowerCase();
   active.attachments.set(key, file);
   block((picture ? '!' : '') + '[' + file.name.replace(/[\[\]\\\n]/g, '') + '](' + key + ')');
@@ -396,6 +397,23 @@ function fit() {
   );
   buttons.forEach((b, i) => (b.hidden = i >= countVisible));
 }
+i18n.bind(bar);
+i18n.watch(() => {
+  if (active?.loaded) {
+    for (const b of $('#iconChoices').children)
+      b.setAttribute('aria-label', ui(harborIcons.names[b.dataset.key]));
+    for (const f of library) {
+      if (f.fresh) f.defaultTitle = f.section === 'blog' ? ui('未命名博客') : ui('未命名笔记');
+    }
+    $('#issue').textContent = issueLabel(active.issue);
+    count();
+    fill();
+    renderPreview(active);
+    if (active.dirty) $('#draftStatus').textContent = ui('未保存');
+    else if ($('#draftStatus').textContent) $('#draftStatus').textContent = ui('已保存到本地');
+  }
+  fit();
+});
 new ResizeObserver(fit).observe(bar);
 fit();
 document.addEventListener('keydown', (e) => {

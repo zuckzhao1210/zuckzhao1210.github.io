@@ -17,12 +17,15 @@
     <link rel="stylesheet" href="writer.css" />
     <link rel="stylesheet" href="manager.css" />
     <link rel="stylesheet" href="../math.css" />
+    <script defer src="../i18n.js"></script>
+    <script defer src="locale.js"></script>
     <script defer src="login.js"></script>
     <script defer src="github.js"></script>
     <script defer src="entrance.js"></script>
   </head>
   <body>
     <main id="entrance" aria-labelledby="gateTitle">
+      <button type="button" class="login-language" data-language></button>
       <a class="home-link" href="../"><span aria-hidden="true">←</span> 返回主页</a>
       <section class="login-panel">
         <img src="../media/captain.png" width="82" height="82" alt="" />
@@ -67,6 +70,7 @@
           <button id="shelf" aria-controls="library" data-icon="panel-left" aria-label="文稿库">
             <span>文稿库</span>
           </button>
+          <button type="button" id="studioLanguage" data-language></button>
           <button id="account">退出登录</button>
           <button id="save" data-icon="save" aria-label="保存草稿"><span>保存草稿</span></button>
           <button id="options" aria-controls="meta" data-icon="sliders-horizontal" aria-label="发布设置">
@@ -226,6 +230,30 @@
           <p role="status" id="managerStatus"></p>
           <div id="records"></div>
           <nav id="recordPager" class="pager" aria-label="文稿管理分页"></nav>
+        </dialog>
+        <dialog id="postInfo" aria-labelledby="infoHeading">
+          <h2 id="infoHeading">修改文章信息</h2>
+          <div id="infoFields">
+            <label>标题<input id="infoTitle" autocomplete="off" /></label>
+            <div class="info-classify">
+              <label>栏目<select id="infoSection">
+                <option value="notes">Notes · 笔记</option>
+                <option value="blog">Blog · 博客</option>
+              </select></label>
+              <label>主题<input id="infoTopic" placeholder="输入或选择主题" autocomplete="off" /></label>
+            </div>
+            <div id="infoTopics" role="group" aria-label="已有主题"></div>
+            <label>标签<input id="infoTags" placeholder="#标签，逗号分隔" autocomplete="off" /></label>
+            <label>摘要<textarea id="infoDescription" rows="2" placeholder="自动摘取正文"></textarea></label>
+            <div>
+              <div class="field-title">文章图标<span id="infoIconName"></span></div>
+              <div id="infoIcons" role="group" aria-label="文章图标"></div>
+            </div>
+          </div>
+          <div class="end">
+            <button id="infoCancel">取消</button>
+            <button class="dark" id="infoReview">核对更新</button>
+          </div>
         </dialog>
         <dialog id="versions" aria-labelledby="versionTitle">
           <h2 id="versionTitle">历史版本</h2>

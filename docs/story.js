@@ -1,6 +1,6 @@
 'use strict';
 // Keep callouts as standard Markdown blockquotes in the source.
-function decorateStory(root) {
+function decorateStory(root, bind = (render) => render()) {
   const hints = {
     NOTE: ['compass', '笔记'],
     TIP: ['lantern', '提示'],
@@ -19,7 +19,11 @@ function decorateStory(root) {
     const img = new Image();
     img.alt = '';
     img.src = new URL('icons/' + icon + '.png', document.querySelector('link[rel=icon]').href).href;
-    head.append(img, label);
+    const caption = document.createTextNode('');
+    bind(() => {
+      caption.data = i18n.lang === 'zh' ? label : type[0] + type.slice(1).toLowerCase();
+    });
+    head.append(img, caption);
     first.deleteData(0, match[0].length);
     quote.dataset.callout = type;
     quote.prepend(head);

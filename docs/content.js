@@ -5,7 +5,14 @@ window.homepage = {
   intro: '“The sea has no memory. But I do.”',
   introAuthor: 'Gangplank',
   footerQuote: '“Neither the flames nor the depths could claim me.”',
-  bio: '',
+  bio: 'I’m Zhe Zhao, based in Beijing, China. I develop robotics software and backend systems at Anyverse Dynamics.',
+  zh: {
+    headline: '欢迎来到\n比尔吉沃特',
+    intro: '“大海没有记忆，但我有。”',
+    introAuthor: '普朗克',
+    footerQuote: '“不管是烈火还是深海，都取不走我的命。”',
+    bio: '我是赵哲，现居中国北京。在无界动力（Anyverse Dynamics）从事机器人软件开发和后端开发。',
+  },
   avatar: '', // 例如 media/avatar.webp
   links: [
     // { label: 'GitHub', url: 'https://github.com/...' },

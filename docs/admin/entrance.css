@@ -113,3 +113,52 @@
     padding-inline: 12px;
   }
 }
+
+.login-language,
+.callback [data-language] {
+  position: absolute;
+  top: clamp(16px, 5vh, 48px);
+  right: clamp(20px, 5vw, 90px);
+  min-width: 48px;
+  min-height: 40px;
+  border: 1px solid #ffca76;
+  background: #102e34;
+  color: #ffca76;
+  border-radius: 4px;
+  cursor: pointer;
+}
+.callback {
+  background: #102e34;
+  color: #fff4d9;
+  padding: 80px 24px;
+  font: 16px system-ui, sans-serif;
+}
+html:lang(en) .login-panel h1 {
+  font-size: clamp(36px, 4.5vw, 64px);
+  letter-spacing: -0.045em;
+}
+#studioLanguage {
+  margin-left: auto;
+  color: var(--gold);
+}
+#studioLanguage:hover {
+  color: var(--ink);
+}
+#studioLanguage + #account { margin-left: 0; }
+html:lang(en) #format button { width: 58px; }
+html:lang(en) .pair button { font-size: 12px; }
+@media (max-width: 1050px) {
+  header h1 a {
+    font-size: 0;
+    gap: 0;
+    margin-right: 0;
+  }
+}
+@media (max-width: 560px) {
+  header button, #studioLanguage { padding-inline: 5px; }
+  header #account, header #publish, header #studioLanguage { font-size: 11px; }
+  #format button { font-size: 11px; }
+}
+@media (max-width: 365px) {
+  header h1 { display: none; }
+}

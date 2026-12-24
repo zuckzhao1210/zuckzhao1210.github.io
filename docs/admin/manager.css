@@ -315,3 +315,42 @@
 #list .file button small {
   overflow-wrap: anywhere;
 }
+
+#postInfo {
+  width: min(560px, 96vw);
+  max-height: 92dvh;
+}
+#infoFields {
+  display: grid;
+  gap: 14px;
+}
+.info-classify {
+  display: grid;
+  grid-template-columns: minmax(125px, 1fr) minmax(0, 2fr);
+  gap: 12px;
+}
+#infoTopics {
+  max-height: 88px;
+  overflow: auto;
+}
+#postInfo #infoIcons {
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+}
+.record-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 520px) {
+  #postInfo {
+    padding: 16px;
+  }
+  #postInfo #infoIcons {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .record-actions {
+    gap: 3px;
+  }
+  .record-actions button,
+  .record-actions a {
+    padding-inline: 7px;
+  }
+}

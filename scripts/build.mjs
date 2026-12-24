@@ -8,13 +8,13 @@ await cp('docs', out, { recursive: true });
 // Keep the article index and the UI reading it on the same deployment.
 const revision = process.env.GITHUB_SHA || 'local';
 const pages = (await readdir(out)).filter((file) => file.endsWith('.html'));
-for (const page of [...pages, 'admin/index.html']) {
+for (const page of [...pages, 'admin/index.html', 'admin/oauth.html']) {
   const path = out + '/' + page;
   const html = await read(path);
   await writeFile(
     path,
     html.replace(
-      /(?:src|href)="(?:(?:\.\.\/)?icons\.js|content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|(?:entrance|manager)\.(?:css|js)|login\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
+      /(?:src|href)="(?:(?:\.\.\/)?(?:icons|i18n|locale)\.js|callback\.js|article\.js|content\.js|navigation\.js|home\.js|scroll\.js|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|(?:entrance|manager)\.(?:css|js)|login\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
       (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
     )
   );
@@ -101,7 +101,7 @@ for (const post of catalog) {
   const html = template
     .replace(
       '<head>',
-      `<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css?v=${encodeURIComponent(revision)}"><link rel="stylesheet" href="math.css"><link rel="stylesheet" href="story.css"><script defer src="story.js"></script><script defer src="article.js"></script>`
+      `<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css?v=${encodeURIComponent(revision)}"><link rel="stylesheet" href="math.css"><link rel="stylesheet" href="story.css"><script defer src="story.js"></script><script defer src="article.js?v=${encodeURIComponent(revision)}"></script>`
     )
     .replace(/<title>Note( · [^<]+)<\/title>/, (_, suffix) => '<title>' + escape(title) + suffix + '</title>')
     .replace(/<meta name="description" content="[^"]*"/, () => '<meta name="description" content="' + escape(description) + '"')

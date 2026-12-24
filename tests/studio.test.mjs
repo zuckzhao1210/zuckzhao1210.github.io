@@ -286,3 +286,104 @@ test('The editor starts with closed dialogs hidden and only the requested dialog
   $('#review').close();
   assert.deepEqual(visibleDialogs(), []);
 });
+
+test('Published info updates review only this post, keep cover and drafts, and support clearing fields', async (t) => {
+  const post = {
+    slug: 'slam', title: '定位', section: 'notes', date: '2026-03-20',
+    topic: '原主题', tags: ['old'], icon: 'ship', cover: 'cover.webp', description: '摘要',
+  };
+  const { login, $, run, requests } = studio(t, [post]);
+  await login();
+  run("replace('我的草稿'); active.checked = true");
+  await run("openManager('live')");
+  await $('.edit-info').onclick();
+  assert.equal($('#infoTopic').value, post.topic);
+  assert.equal($('#infoTags').value, 'old');
+  assert.equal($('#infoIcons [data-key="ship"]').getAttribute('aria-pressed'), 'true');
+  $('#infoTopic').value = 'SLAM 与导航';
+  $('#infoTags').value = '#定位， ICP';
+  $('#infoIcons [data-key="nautilus"]').click();
+  await $('#infoReview').onclick();
+  assert.match($('#chosen').textContent, /SLAM 与导航.*#定位.*#ICP/);
+  assert.match($('#chosen').textContent, /诺提勒斯/);
+  assert.equal(run("catalog.get('slam').topic"), '原主题');
+  $('#review').returnValue = 'cancel';
+  $('#review').close();
+  assert.equal($('#postInfo').open, true);
+  assert.equal($('#infoTopic').value, 'SLAM 与导航');
+  run("GitHub.publish=async entries=>{window.sent=entries;return {posts:entries.map(e=>e.post),head:'next'}};monitor=()=>{}");
+  const confirm = async () => {
+    await $('#infoReview').onclick();
+    $('#review').returnValue = 'ok';
+    $('#review').close();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(run('window.sent.length'), 1);
+    assert.equal(run('window.sent[0].metadataOnly'), true);
+  };
+  await confirm();
+  assert.deepEqual(JSON.parse(run("JSON.stringify(catalog.get('slam'))")), {
+    ...post, topic: 'SLAM 与导航', tags: ['定位', 'ICP'], icon: 'nautilus',
+  });
+  assert.equal(run('active.dirty && active.checked'), true);
+  assert.equal($('#draftBody').value, '我的草稿');
+  await run("openManager('live')");
+  await $('.edit-info').onclick();
+  $('#infoTopic').value = '';
+  $('#infoTags').value = '';
+  $('#infoIcons [data-key="nautilus"]').click();
+  await confirm();
+  assert.equal(run("catalog.get('slam').icon"), undefined);
+  assert.equal(run("catalog.get('slam').topic"), '');
+  assert.equal(run("catalog.get('slam').tags.length"), 0);
+  assert.equal(requests.length, 3);
+});
+
+test('Topic and tag edits stay pending after draft save and do not rewrite unchanged published HTML', async (t) => {
+  const { login, $, run, w } = studio(t, [{ slug: 'a', title: '笔记', date: '2026-03-20', tags: [] }]);
+  await login();
+  await run("openManager('live')");
+  await $('.record-actions button').onclick();
+  for (const id of ['topic', 'tags']) {
+    $('#' + id).value = 'SLAM';
+    $('#' + id).dispatchEvent(new w.Event('input'));
+    await $('#save').onclick();
+    assert.match($('#list .file small').textContent, /待发布/);
+    if (id === 'topic') {
+      $('#topic').value = '';
+      $('#topic').dispatchEvent(new w.Event('input'));
+    }
+  }
+  await $('#publish').onclick();
+  assert.match($('#chosen').textContent, /仅更新文章信息/);
+  $('#review').close();
+  run("replace('新正文')");
+  await $('#publish').onclick();
+  assert.doesNotMatch($('#chosen').textContent, /仅更新文章信息/);
+});
+
+test('Language switches keep the session, typed article, user topics and draft status intact', async (t) => {
+  const { w, login, $, run, requests } = studio(t, [
+    {slug: 'home', title: '主题', tags: ['标题'], topic: '已发布', date: '2026-03-20'},
+  ]);
+  $('.login-language').click();
+  assert.equal($('#signIn span').textContent, 'Sign in with GitHub');
+  await login();
+  assert.equal($('#newNote').textContent, 'New note');
+  assert.equal($('#topicChoices button').textContent, '已发布');
+  run("replace('正文 · Notes')");
+  $('#topicChoices button').click();
+  $('#studioLanguage').click();
+  assert.equal($('#draftBody').value, '正文 · Notes');
+  assert.equal($('#topic').value, '已发布');
+  assert.equal($('#newNote').textContent, '写笔记');
+  assert.equal($('#format button:nth-child(4)').textContent, '标题');
+  $('#studioLanguage').click();
+  assert.equal($('#format button:nth-child(4)').textContent, 'Title');
+  assert.equal($('#draftStatus').textContent, 'Unsaved');
+  assert.equal(w.document.documentElement.lang, 'en');
+  assert.equal(run('GitHub.connected'), true);
+  await run("openManager('live')");
+  assert.equal($('.record-title strong').textContent, '主题');
+  assert.equal($('.edit-info').textContent, 'Edit details');
+  assert.equal(requests.length, 3);
+});

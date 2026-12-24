@@ -21,12 +21,12 @@ const GitHub = (() => {
       const detail = await response.json().catch(() => ({}));
       if (response.status === 401) {
         disconnect();
-        throw Error('登录已过期，请重新登录。');
+        throw Error(ui('登录已过期，请重新登录。'));
       }
       if (response.status === 403)
-        throw Error('GitHub 拒绝访问，请检查仓库授权和 Contents 读写权限。' + (detail.message || ''));
+        throw Error(ui('GitHub 拒绝访问，请检查仓库授权和 Contents 读写权限。') + (detail.message || ''));
       if (response.status === 409 || (response.status === 422 && method === 'PATCH'))
-        throw Error('远端版本已变化，请重新连接并核对文章。');
+        throw Error(ui('远端版本已变化，请重新连接并核对文章。'));
       throw Error('GitHub ' + response.status + ' · ' + (detail.message || path));
     }
     return response.json();
@@ -35,7 +35,7 @@ const GitHub = (() => {
   const ref = async () => (await request('/git/ref/heads/main')).object.sha;
   async function connect(candidate) {
     const user = await api('/user', 'GET', null, candidate);
-    if (user.login.toLowerCase() !== owner) throw Error('请使用 ' + owner + ' 登录。');
+    if (user.login.toLowerCase() !== owner) throw Error(ui('请使用 ') + owner + ui(' 登录。'));
     const head = (await request('/git/ref/heads/main', 'GET', null, candidate)).object.sha;
     const file = await request('/contents/published/index.json?ref=' + head, 'GET', null, candidate);
     const posts = JSON.parse(
@@ -59,11 +59,18 @@ const GitHub = (() => {
   }
   async function publish(entries, remove, progress) {
     const { head, posts } = base;
-    if ((await ref()) !== head) throw Error('远端已有新提交，请退出后重新登录，核对最新文章。');
+    if ((await ref()) !== head) throw Error(ui('远端已有新提交，请退出后重新登录，核对最新文章。'));
     const parent = await request('/git/commits/' + head);
     const changes = [];
-    const next = posts.filter((p) => !entries.some((e) => e.post.slug === p.slug));
-    for (const { post, html, assets } of entries) {
+    const next = [...posts];
+    for (const { post, html, assets, metadataOnly } of entries) {
+      const index = next.findIndex(p => p.slug === post.slug);
+      if (metadataOnly && !remove) {
+        if (index < 0) throw Error(ui('文章已不在仓库中。'));
+        next[index] = post;
+        continue;
+      }
+      if (index >= 0) next.splice(index, 1);
       const path = 'published/' + post.slug;
       let sha = null;
       if (!remove) {
@@ -86,7 +93,7 @@ const GitHub = (() => {
             tree.push({ path: name, mode: '100644', type: 'blob', sha: uploaded.get(file) });
             continue;
           }
-          progress('正在上传资源 · ' + name);
+          progress(ui('正在上传资源 · ') + name);
           const blob = await request('/git/blobs', 'POST', {
             encoding: 'base64',
             content: await base64(file),
@@ -107,11 +114,11 @@ const GitHub = (() => {
       type: 'blob',
       content: JSON.stringify(next, null, 2) + '\n',
     });
-    progress('正在提交文章…');
+    progress(ui('正在提交文章…'));
     const tree = await request('/git/trees', 'POST', { base_tree: parent.tree.sha, tree: changes });
-    if (tree.sha === parent.tree.sha) throw Error('文章内容没有变化。');
+    if (tree.sha === parent.tree.sha) throw Error(ui('文章内容没有变化。'));
     const commit = await request('/git/commits', 'POST', {
-      message: (remove ? 'Withdraw ' : 'Publish ') + entries.length + ' portfolio note(s)',
+      message: (remove ? 'Withdraw ' : entries.every(e => e.metadataOnly) ? 'Update metadata for ' : 'Publish ') + entries.length + ' portfolio note(s)',
       tree: tree.sha,
       parents: [head],
     });
