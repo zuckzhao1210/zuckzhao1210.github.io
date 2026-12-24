@@ -1,51 +1,101 @@
 .read-grid {
   display: grid;
-  grid-template-columns: 23% minmax(0, 760px);
-  gap: 6vw;
+  grid-template-columns: clamp(190px, 22%, 244px) minmax(0, 1fr);
+  gap: clamp(32px, 4vw, 56px);
   align-items: start;
+}
+.page-head .story-icon {
+  display: inline-block;
+  width: 30px;
+  margin: 0 0 0 10px;
+  vertical-align: middle;
+}
+.page-head .story-summary {
+  font-size: clamp(16px, 1.2vw, 18px);
+  margin: 12px 0 0;
+}
+.page-head .story-cover {
+  margin-top: 20px;
+  max-height: 300px;
 }
 .read-grid aside {
   position: sticky;
-  top: calc(var(--nav-h) + 32px);
-  max-height: 76vh;
+  top: calc(var(--nav-h) + 24px);
+  max-height: calc(100dvh - var(--nav-h) - 48px);
   overflow: auto;
   overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.55;
+  letter-spacing: 0;
 }
 .read-grid aside > div {
-  margin: 18px 0;
+  margin: 12px 0 18px;
+}
+.read-grid .topic-link {
+  margin-bottom: 5px;
+}
+.read-grid nav {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
 }
 .read-grid nav a {
   display: block;
-  padding: 7px 0;
+  padding: 5px 0;
+  font-weight: 650;
 }
 .read-grid nav .h3 {
-  padding-left: 20px;
-  font-size: 14px;
+  padding-left: 14px;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--p-muted);
 }
 .read-grid nav a:hover,
 .markdown a {
   color: #af3900;
 }
+.markdown a {
+  scroll-margin-block: var(--nav-h);
+  text-underline-offset: 0.18em;
+}
+.markdown a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+}
+.markdown li > a:only-child {
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 7px;
+  min-height: 44px;
+}
 .markdown {
-  font-size: clamp(17px, 1.35vw, 22px);
-  line-height: 1.9;
+  font-size: clamp(16px, 1.25vw, 17px);
+  line-height: 1.78;
+  letter-spacing: 0;
   overflow-wrap: anywhere;
 }
 .markdown :is(h1, h2, h3, h4) {
-  line-height: 1.35;
-  margin: 1.5em 0 0.65em;
-  letter-spacing: -0.03em;
+  line-height: 1.4;
+  margin: 1.35em 0 0.5em;
+  letter-spacing: -0.015em;
   scroll-margin-top: 24px;
 }
-.markdown h1,
-.markdown h2 {
-  font-size: 1.65em;
+.markdown :is(h1, h2) {
+  font-size: 1.45em;
+}
+.markdown h3 {
+  font-size: 1.16em;
+}
+.markdown :is(h1, h2) + :is(h2, h3) {
+  margin-top: 0.65em;
 }
 .markdown p {
-  margin: 1em 0;
+  margin: 0.8em 0;
 }
-.markdown > :first-child {
+.markdown > :first-child,
+.markdown blockquote > :first-child {
   margin-top: 0;
+}
+.markdown blockquote > :last-child {
+  margin-bottom: 0;
 }
 .markdown img {
   max-width: 100%;
@@ -83,24 +133,35 @@
 }
 .markdown td,
 .markdown th {
-  padding: 8px 18px;
+  padding: 6px clamp(9px, 1vw, 14px);
   border: 1px solid var(--rule);
 }
 .markdown th {
   background: #eeede8;
 }
 .markdown blockquote {
-  margin: 22px 0;
-  padding-left: 22px;
-  border-left: 4px solid var(--orange);
+  margin: 1em 0;
+  padding-left: 15px;
+  border-left: 3px solid var(--orange);
 }
 @media (max-width: 850px) {
   .read-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
   .read-grid aside {
     position: static;
     max-height: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 16px;
+  }
+  .read-grid aside > div {
+    display: contents;
+  }
+  .read-grid aside a {
+    margin: 0;
   }
   .read-grid nav {
     display: none;

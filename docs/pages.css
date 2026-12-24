@@ -217,7 +217,7 @@ main[data-page] .page {
   min-height: 70svh;
   padding-block: clamp(38px, 5vw, 90px) var(--pad);
 }
-main[data-page] h1 {
+main[data-page] h1:where(:not(.markdown *)) {
   font: 620 clamp(54px, 7.3vw, 132px)/1.03 var(--font-display);
   letter-spacing: -0.07em;
 }
@@ -275,13 +275,8 @@ a.entry:hover .photo img {
 .note-group h2 {
   display: flex;
   align-items: baseline;
-  gap: 16px;
+  gap: 12px;
   overflow-wrap: anywhere;
-  font-size: clamp(29px, 3.6vw, 58px);
-  letter-spacing: -0.035em;
-}
-.note-group .entry .mono {
-  text-transform: none;
 }
 .note-group h2 .mono {
   font-size: 15px;
@@ -327,6 +322,148 @@ a.entry:hover .photo img {
 .filters a:hover {
   background: var(--orange);
   color: var(--black);
+}
+/* Reading and index pages share a shorter header and a bounded text measure. */
+main:is(
+  [data-page='post'],
+  [data-page='note'],
+  [data-page='notes'],
+  [data-page='blog'],
+  [data-page='topics'],
+  [data-page='archive']
+) {
+  & .page {
+    max-width: 1080px;
+    padding-block: clamp(20px, 2.6vw, 36px) clamp(36px, 5vw, 72px);
+  }
+  & .page-head {
+    padding-bottom: clamp(16px, 1.8vw, 24px);
+    margin-bottom: clamp(16px, 1.8vw, 26px);
+  }
+  & .page-head a {
+    margin-bottom: 12px;
+    min-height: 32px;
+    gap: 8px;
+  }
+  & .page-head a:before {
+    width: 9px;
+    height: 9px;
+  }
+  & .page-head h1 {
+    font-size: clamp(26px, 3.2vw, 42px);
+    line-height: 1.28;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  & #collection h2 {
+    font-size: clamp(22px, 2vw, 28px);
+    letter-spacing: -0.02em;
+    margin-block: 28px 14px;
+    line-height: 1.35;
+  }
+  & .filters {
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+  & .filters a {
+    padding: 10px 16px;
+    min-height: 44px;
+  }
+  & #collection .row {
+    font-size: clamp(17px, 1.5vw, 21px);
+    line-height: 1.4;
+    padding: 18px 4px;
+  }
+  @media (max-width: 650px) {
+    & .page-head a {
+      min-height: 44px;
+      margin-block: -8px 4px;
+    }
+  }
+}
+main[data-page='blog'] .page-head {
+  margin-bottom: 0;
+  border-bottom: 0;
+}
+main:is([data-page='notes'], [data-page='blog']) #collection {
+  & .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(172px, 22%, 236px);
+    align-items: center;
+    gap: 24px;
+    padding: 18px 0;
+    border: 0;
+    border-block: 1px solid var(--rule);
+  }
+  & .entry + .entry {
+    margin-top: 0;
+    border-top: 0;
+  }
+  & .entry-text {
+    padding: 0;
+  }
+  & .entry .mono {
+    font-size: 12px;
+    margin: 0 0 6px;
+    text-transform: none;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .entry h3 {
+    font-size: clamp(19px, 1.7vw, 24px);
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    font-weight: 680;
+    transition: color 0.18s;
+  }
+  & a.entry:hover h3 {
+    color: #af3900;
+  }
+  & .entry h3 + p {
+    margin-top: 7px;
+    font-size: 15px;
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  & .entry i {
+    display: none;
+  }
+  & .art {
+    min-height: 0;
+    aspect-ratio: 1.65;
+    background-size:
+      100% 100%,
+      32px 32px;
+  }
+  & .art:not(.photo) img {
+    width: 36%;
+    padding: 7%;
+  }
+  @media (max-width: 650px) {
+    & .entry {
+      grid-template-columns: minmax(0, 1fr) clamp(76px, 24vw, 128px);
+      align-items: start;
+      gap: 14px;
+      padding-block: 16px;
+    }
+    & .art {
+      aspect-ratio: 1;
+      background-size:
+        100% 100%,
+        22px 22px;
+    }
+    & .art:not(.photo) img {
+      width: 58%;
+      padding: 12%;
+    }
+    & .entry h3 + p {
+      font-size: 14px;
+    }
+  }
 }
 .gallery {
   display: flex;

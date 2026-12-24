@@ -13,7 +13,7 @@ for (const page of [...pages, 'admin/index.html']) {
   await writeFile(
     path,
     html.replace(
-      /(?:src|href)="(?:content\.js|navigation\.js|home\.js|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
+      /(?:src|href)="(?:content\.js|navigation\.js|home\.js|scroll\.js|pages\.css|studio\.css|studio\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
       (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
     )
   );
@@ -78,7 +78,7 @@ for (const post of catalog) {
   const html = template
     .replace(
       '<head>',
-      '<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css"><link rel="stylesheet" href="math.css"><link rel="stylesheet" href="story.css"><script defer src="story.js"></script><script defer src="article.js"></script>'
+      `<head><base href="/"><link rel="stylesheet" href="code.css"><link rel="stylesheet" href="article.css?v=${encodeURIComponent(revision)}"><link rel="stylesheet" href="math.css"><link rel="stylesheet" href="story.css"><script defer src="story.js"></script><script defer src="article.js"></script>`
     )
     .replace('<title>Note · Portfolio</title>', () => '<title>' + escape(title) + '</title>')
     .replace('Note · Portfolio', () => escape(description))

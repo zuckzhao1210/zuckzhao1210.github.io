@@ -76,9 +76,10 @@
           scrollTrigger: { trigger: '.tabs', start: 'top 90%', end: 'bottom 30%', scrub: 0.32 },
         });
       } else {
-        gsap.from('main h1', { y: 22, opacity: 0.45, duration: 0.55, ease: 'power3.out' });
+        gsap.from('main h1:not(.markdown *)', { y: 22, opacity: 0.45, duration: 0.55, ease: 'power3.out' });
       }
       for (const heading of document.querySelectorAll('main h2')) {
+        if (heading.closest('.markdown, .note-group')) continue;
         gsap.from(heading, {
           y: distance * 0.65,
           opacity: 0.28,
