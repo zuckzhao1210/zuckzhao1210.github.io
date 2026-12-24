@@ -4,9 +4,10 @@
     "title": "SLAM 认知拓展 01｜机器人为什么能通过一面墙判断自己转了多少度？",
     "date": "2026-12-24",
     "section": "notes",
-    "topic": "",
+    "topic": "SLAM 与导航",
     "tags": [],
-    "description": ""
+    "description": "",
+    "icon": "keg"
   },
   {
     "slug": "理解为什么点云匹配残差很小-定位仍可能不可靠",
