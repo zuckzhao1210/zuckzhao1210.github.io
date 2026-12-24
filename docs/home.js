@@ -55,9 +55,13 @@
             : type.slice(0, -1) + '.html?' + new URLSearchParams({ id }),
         };
       });
-    const fly = $('#fly-' + type);
-    for (const item of groups[type].slice(0, 2)) fly.append(link(item.title, item.href));
   }
+  for (const item of groups.projects.slice(0, 2)) $('#fly-projects').append(link(item.title, item.href));
+  const noteSections = byTopic(groups.notes);
+  const noteTopics = [...noteSections.keys()]
+    .filter(Boolean)
+    .map((name) => ({ name, href: 'notes.html?topic=' + encodeURIComponent(name) }));
+  for (const { name, href } of noteTopics) $('#fly-notes').append(link(name, href));
   const all = [...groups.projects, ...groups.notes];
   const pages = {
     projects: 'Projects',
@@ -195,16 +199,13 @@
   if (page === 'notes') {
     const tag = params.get('tag');
     const selected = params.get('topic');
-    const sections = byTopic(groups.notes);
-    if (sections.size || tag || selected)
+    if (noteTopics.length || tag || selected)
       filters([
         ['All', 'notes.html', !selected && !tag],
-        ...[...sections.keys()]
-          .filter(Boolean)
-          .map((t) => [t, 'notes.html?topic=' + encodeURIComponent(t), t === selected]),
+        ...noteTopics.map(({ name, href }) => [name, href, name === selected]),
       ]);
     if (tag) collection.append(element('h2', '#' + tag));
-    for (const [name, notes] of sections) {
+    for (const [name, notes] of noteSections) {
       if (selected && name !== selected) continue;
       const matches = tag ? notes.filter((i) => i.tags.includes(tag)) : notes;
       if (!matches.length) continue;

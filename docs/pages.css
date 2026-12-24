@@ -53,6 +53,12 @@
   border: 1px solid var(--rule);
   box-shadow: 0 18px 28px #18181712;
 }
+@media (min-width: 851px) {
+  #fly-notes {
+    max-height: calc(100dvh - var(--nav-h));
+    overflow-y: auto;
+  }
+}
 .flyout a,
 .row {
   display: flex;
