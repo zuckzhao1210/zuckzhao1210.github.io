@@ -1,0 +1,347 @@
+<p><strong>2026-12-24</strong>　·　SLAM 定位进阶　·　第 1 天 / 共 10 天　·　约 10 分钟</p>
+<blockquote>
+<p>想象你把一把长尺贴在墙边。整把尺子向外平移，两端离墙的距离会增加相同的量。绕中心轻轻转动尺子，一端离墙更远，另一端更近。激光定位正是利用这种差异来分辨平移和旋转。</p>
+</blockquote>
+<p><strong>今天的目标</strong>　给定一面直墙上两个点的位置和有符号残差，能手算横向平移误差与航向角误差，并说清楚什么时候无法把它们分开。</p>
+<h2>01　从一面墙开始</h2>
+<p>上一篇笔记讨论了<a href="https://zuckzhao1210.github.io/posts/%E7%90%86%E8%A7%A3%E4%B8%BA%E4%BB%80%E4%B9%88%E7%82%B9%E4%BA%91%E5%8C%B9%E9%85%8D%E6%AE%8B%E5%B7%AE%E5%BE%88%E5%B0%8F-%E5%AE%9A%E4%BD%8D%E4%BB%8D%E5%8F%AF%E8%83%BD%E4%B8%8D%E5%8F%AF%E9%9D%A0/">为什么点云匹配残差很小，定位仍可能不可靠</a>。当时固定了机器人的航向。今天放开这个条件，看看转角如何影响残差。</p>
+<p>假设 KITT15 停在咖啡店的一面长直墙旁。俯视时，机器人旋转中心在原点，X 轴沿墙向右，Y 轴垂直于墙向上。墙在 y = 2 m 处，激光雷达观测到三个点。</p>
+<pre><code class="language-text">                     +Y
+                      ↑
+    A (−4, 2)      B (0, 2)       C (4, 2)
+━━━━━━━●━━━━━━━━━━━━━━●━━━━━━━━━━━━━━●━━━━━━  y = 2 m
+                      │
+                      │ 2 m
+                      │
+                      O ───────────────────→ +X
+                    (0, 0)
+</code></pre>
+<p>以下都是<strong>教学假设</strong>。只分析一帧二维点云，初始点恰好落在地图墙面上，点与墙的对应关系固定。把墙看成足够长的直线，不利用墙角和端点。我们给扫描点施加一个小的位姿误差，观察它们偏离地图的程度。</p>
+<table>
+<thead>
+<tr>
+<th>符号</th>
+<th>含义</th>
+<th>单位与正方向</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x、y</td>
+<td>点相对旋转中心的原始坐标</td>
+<td>m</td>
+</tr>
+<tr>
+<td>ΔX</td>
+<td>沿墙的平移误差</td>
+<td>m，向右为正</td>
+</tr>
+<tr>
+<td>ΔY</td>
+<td>垂直于墙的平移误差</td>
+<td>m，向上为正</td>
+</tr>
+<tr>
+<td>Δθ</td>
+<td>航向角误差</td>
+<td>rad，逆时针为正</td>
+</tr>
+<tr>
+<td>r</td>
+<td>变换后的点到墙面的有符号距离</td>
+<td>m，墙上方为正</td>
+</tr>
+</tbody>
+</table>
+<p>这一课求的是<strong>施加在点云上的误差</strong>。若要把点云对齐回去，在同一套一阶近似下，修正量取相反方向。</p>
+<h2>02　旋转为什么会留下不同的痕迹？</h2>
+<h3>门把手的直觉</h3>
+<p>门转过同一个角度，门把手划过的弧线比靠近门轴的位置更长。设点到旋转中心的距离为 ρ，转角为 Δθ，则圆弧长度为</p>
+<span class="tex-block">s=\rho\,|\Delta\theta|</span><p>其中 s 和 ρ 的单位为米，角度使用弧度。转动 1° 约等于转动 0.01745 rad。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">到旋转中心的距离</th>
+<th style="text-align:right">旋转 1° 划过的弧长</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0.1 m</td>
+<td style="text-align:right">1.75 mm</td>
+</tr>
+<tr>
+<td style="text-align:right">1 m</td>
+<td style="text-align:right">1.75 cm</td>
+</tr>
+<tr>
+<td style="text-align:right">5 m</td>
+<td style="text-align:right">8.73 cm</td>
+</tr>
+<tr>
+<td style="text-align:right">10 m</td>
+<td style="text-align:right">17.45 cm</td>
+</tr>
+<tr>
+<td style="text-align:right">20 m</td>
+<td style="text-align:right">34.91 cm</td>
+</tr>
+</tbody>
+</table>
+<p>这个类比能说明转动使远处的点移动得更多。不过，点到墙的残差只计算<strong>垂直于墙的位移分量</strong>。例如 B 点距离原点 2 m，轻轻逆时针旋转时，它主要向左移动，离墙距离的一阶变化为零。</p>
+<h3>从旋转公式到墙面残差</h3>
+<p>绕原点旋转，再加上平移，点的新坐标为</p>
+<span class="tex-block">\begin{aligned}
+x' &amp;= x\cos\Delta\theta-y\sin\Delta\theta+\Delta X \\
+y' &amp;= x\sin\Delta\theta+y\cos\Delta\theta+\Delta Y
+\end{aligned}</span><p>当角度接近零时，用小角度近似保留一阶项。<a href="https://www.comp.nus.edu.sg/~lowkl/publications/lowk_point-to-plane_icp_techrep.pdf">Low 的技术报告第 3 节</a>给出了点到平面 ICP 的线性化推导。</p>
+<span class="tex-block">\sin\Delta\theta\approx\Delta\theta,\qquad
+\cos\Delta\theta\approx1</span><p>把原坐标减掉，得到点的位移。</p>
+<span class="tex-block">\begin{aligned}
+x'-x &amp;\approx \Delta X-y\Delta\theta\\
+y'-y &amp;\approx \Delta Y+x\Delta\theta
+\end{aligned}</span><p>水平墙面的单位法向量取 (0, 1)。按照<a href="https://www.open3d.org/docs/0.19.0/tutorial/pipelines/icp_registration.html">点到平面 ICP 的残差定义</a>，把位移投影到法向量上。由于原始点的 y 坐标都是 2 m，可以写成</p>
+<span class="tex-block">\boxed{r=y'-2\approx\Delta Y+x\Delta\theta}</span><p><strong>记住这一行就够了</strong>　<code>r ≈ ΔY + x × Δθ</code></p>
+<ul>
+<li>平移 ΔY 给每个点加上相同的偏移。</li>
+<li>旋转 Δθ 给不同点带来的偏移随 x 改变，左右两侧符号相反。</li>
+<li>沿墙平移 ΔX 没出现在公式里。这一面理想直墙无法告诉我们沿墙走了多远。</li>
+</ul>
+<h2>03　把三个变化率写成雅可比矩阵</h2>
+<p><strong>雅可比矩阵（Jacobian）</strong> 把每个残差对各个位姿变量的局部变化率按行排好。固定其他变量，考察其中一个变量稍微变化时，残差会跟着变化多少。</p>
+<table>
+<thead>
+<tr>
+<th>变量</th>
+<th style="text-align:right">残差对它的变化率</th>
+<th>几何含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ΔX</td>
+<td style="text-align:right">0</td>
+<td>沿墙移动不改变到墙的距离</td>
+</tr>
+<tr>
+<td>ΔY</td>
+<td style="text-align:right">1</td>
+<td>向上移动 1 cm，残差增加 1 cm</td>
+</tr>
+<tr>
+<td>Δθ</td>
+<td style="text-align:right">x</td>
+<td>转过一个小角度，法向偏移约为 x 乘以该角度</td>
+</tr>
+</tbody>
+</table>
+<p>按 ΔX、ΔY、Δθ 的顺序，单个点对应的一行就是 <code>[0, 1, x]</code>。把 A、B、C 三个点的 x 坐标依次代进去，得到</p>
+<span class="tex-block">J=
+\begin{bmatrix}
+0&amp;1&amp;-4\\
+0&amp;1&amp;0\\
+0&amp;1&amp;4
+\end{bmatrix}</span><pre><code class="language-text">       ΔX   ΔY   Δθ
+A   [   0    1   −4  ]
+B   [   0    1    0  ]
+C   [   0    1    4  ]
+</code></pre>
+<p>第二列完全相同，第三列从负变正。<strong>平移让残差整体升降，旋转让残差随位置产生斜率。</strong> 这两种变化可以从观测里分开。</p>
+<h2>04　手算一次定位误差</h2>
+<p>假设 ΔX = 0.50 m，ΔY = 0.10 m，Δθ = 0.02 rad，约为 1.15°。下表均按一阶近似计算。</p>
+<table>
+<thead>
+<tr>
+<th>点</th>
+<th style="text-align:right">x</th>
+<th style="text-align:right">平移贡献</th>
+<th style="text-align:right">旋转贡献 x × Δθ</th>
+<th style="text-align:right">有符号残差</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align:right">−4 m</td>
+<td style="text-align:right">+10 cm</td>
+<td style="text-align:right">−8 cm</td>
+<td style="text-align:right">+2 cm</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align:right">0 m</td>
+<td style="text-align:right">+10 cm</td>
+<td style="text-align:right">0 cm</td>
+<td style="text-align:right">+10 cm</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align:right">+4 m</td>
+<td style="text-align:right">+10 cm</td>
+<td style="text-align:right">+8 cm</td>
+<td style="text-align:right">+18 cm</td>
+</tr>
+</tbody>
+</table>
+<h3>反推第一步　两点相减，消去平移</h3>
+<p>C 和 A 都包含同一个 ΔY。把它们相减，这个公共项便抵消了。</p>
+<span class="tex-block">\Delta\theta\approx\frac{r_C-r_A}{x_C-x_A}
+=\frac{0.18-0.02}{4-(-4)}=0.02\ \mathrm{rad}</span><p><strong>航向角误差 ≈ 两点的残差差值 ÷ 两点沿墙的坐标差。</strong> 分子和分母要用相同的点顺序、相同的长度单位。</p>
+<h3>反推第二步　代回任意一点，求出平移</h3>
+<span class="tex-block">\Delta Y\approx r_A-x_A\Delta\theta
+=0.02-(-4)\times0.02=0.10\ \mathrm{m}</span><p>这里 A、C 关于原点左右对称，直接取两个残差的平均值也能算出 ΔY。若两点不对称，仍可使用上面的代回法。</p>
+<p>最后用暂时没参与计算的 B 点检查。它的 x 为零，预测残差正好是 10 cm，与表中一致。至于沿墙的 0.50 m 偏移，即使三个残差都拟合得很好，也无法从这组观测恢复。</p>
+<h2>05　为什么有时 10 个点比 1000 个点更有用？</h2>
+<p>假设各点的测量误差独立、方差相同、权重相同，点在原点两侧对称分布。此时旋转与横向平移的交叉项相互抵消，可以用下式比较两组点对旋转的约束强度。</p>
+<span class="tex-block">H_{\theta\theta}=\sum_i x_i^2</span><p>这里 H = JᵀJ，i 是点的编号。把每个点的 x 坐标平方后再相加，就得到表中的比较值。</p>
+<table>
+<thead>
+<tr>
+<th>方案</th>
+<th>沿墙位置</th>
+<th style="text-align:right">数量</th>
+<th>计算</th>
+<th style="text-align:right">旋转约束指标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>x = ±0.1 m</td>
+<td style="text-align:right">每侧 500 个</td>
+<td>1000 × 0.1²</td>
+<td style="text-align:right">10</td>
+</tr>
+<tr>
+<td>B</td>
+<td>x = ±5 m</td>
+<td style="text-align:right">每侧 5 个</td>
+<td>10 × 5²</td>
+<td style="text-align:right">250</td>
+</tr>
+</tbody>
+</table>
+<p>在这些假设下，方案 B 的点数只有方案 A 的 1%，旋转约束指标却是它的 25 倍。这个倍数只描述模型中的约束强度，<strong>不能直接当成定位精度的提升倍数</strong>。</p>
+<p>如果所有点都挤在同一侧，离机器人很远，点与点之间却相距很近，反推公式中的分母会怎样变化？这是下一课理解平移与旋转耦合的入口。</p>
+<h2>06　带到机器人现场</h2>
+<p>调试 KITT15 时，可以先用已有点云和地图做离线检查。在一段近似笔直的墙面上，以机器人为原点，把沿墙坐标作为横轴，有符号残差作为纵轴画散点图。左右墙的法向若方向相反，要先统一符号，或分开分析。</p>
+<table>
+<thead>
+<tr>
+<th>观察到的现象</th>
+<th>优先检查</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>残差整体向上或向下偏移，趋势近似水平</td>
+<td>横向平移误差</td>
+</tr>
+<tr>
+<td>残差随沿墙坐标近似线性增加或减小</td>
+<td>航向角误差</td>
+</tr>
+<tr>
+<td>有效点集中在很窄的范围内，拟合斜率不稳定</td>
+<td>过滤距离、视野遮挡、体素降采样是否缩短了有效观测跨度</td>
+</tr>
+<tr>
+<td>朝向基本正确，但沿走廊方向持续漂移</td>
+<td>端墙、立柱、转角等能提供其他方向约束的结构是否可见</td>
+</tr>
+</tbody>
+</table>
+<p>这些现象仅用于选择排查方向。若转角较大、点与墙匹配错误、墙面明显弯曲，或扫描时存在运动畸变，上面的直线模型就可能失效。时间同步、外参和传感器噪声也要结合数据检查。所有示例数字均为教学假设，未使用实机测量值。</p>
+<h2>07　十天学习路线</h2>
+<table>
+<thead>
+<tr>
+<th>天数</th>
+<th>核心主题</th>
+<th>要解决的工程问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>01</strong></td>
+<td><strong>旋转约束与雅可比矩阵</strong></td>
+<td><strong>一面墙如何区分横移与转角？</strong></td>
+</tr>
+<tr>
+<td>02</td>
+<td>Hessian 与特征值</td>
+<td>如何量化定位退化，找出最容易漂移的方向？</td>
+</tr>
+<tr>
+<td>03</td>
+<td>协方差与不确定性</td>
+<td>如何描述位姿估计的可信范围？</td>
+</tr>
+<tr>
+<td>04</td>
+<td>高斯分布与最大似然估计</td>
+<td>哪些条件下适合用最小二乘？</td>
+</tr>
+<tr>
+<td>05</td>
+<td>贝叶斯估计与卡尔曼滤波</td>
+<td>如何融合轮式里程计和激光雷达？</td>
+</tr>
+<tr>
+<td>06</td>
+<td>IMU 与误差状态卡尔曼滤波</td>
+<td>FAST-LIO 如何利用 IMU 预测位姿？</td>
+</tr>
+<tr>
+<td>07</td>
+<td>点云运动畸变与时间同步</td>
+<td>为什么机器人转弯时地图容易重影？</td>
+</tr>
+<tr>
+<td>08</td>
+<td>ICP、GICP 与 NDT</td>
+<td>不同点云匹配方法应如何选型？</td>
+</tr>
+<tr>
+<td>09</td>
+<td>回环检测与位姿图优化</td>
+<td>如何利用重访区域的约束减小累计漂移？</td>
+</tr>
+<tr>
+<td>10</td>
+<td>SLAM 定位综合实战</td>
+<td>如何系统诊断漂移、跳变和定位丢失？</td>
+</tr>
+</tbody>
+</table>
+<h2>08　参考资料</h2>
+<ol>
+<li><a href="https://www.open3d.org/docs/0.19.0/tutorial/pipelines/icp_registration.html">Open3D 0.19.0 · ICP Registration</a>　阅读 Point-to-plane ICP 小节，关注点的位移如何投影到目标表面法向量上。</li>
+<li><a href="https://www.comp.nus.edu.sg/~lowkl/publications/lowk_point-to-plane_icp_techrep.pdf">Kok-Lim Low, 2004 · Linear Least-Squares Optimization for Point-to-Plane ICP Surface Registration</a>　北卡罗来纳大学教堂山分校技术报告 TR04-004，第 3 节给出了小角度线性化方法。本文将其简化为二维直墙模型。</li>
+</ol>
+<h2>09　理解测试</h2>
+<p><strong>答题状态</strong>　0 / 3，尚未作答。</p>
+<p>以下三题都采用本课二维小角度模型。初始点恰好位于水平墙上，单位法向量取 (0, 1)，逆时针为正。均按一阶近似作答。</p>
+<h3>第 1 题　计算有符号残差</h3>
+<p>点 P 的坐标为 (6, 3) m，位姿误差分别为 ΔX = 0.30 m、ΔY = −0.05 m、Δθ = 0.01 rad。该点的有符号残差是多少厘米？</p>
+<blockquote>
+<p>我的答案　________ cm</p>
+</blockquote>
+<h3>第 2 题　从残差反推位姿误差</h3>
+<p>同一面墙上两点的 x 坐标分别为 −3 m 和 +3 m。左侧点的残差为 +0.08 m，右侧点的残差为 −0.04 m。求横向平移误差 ΔY 和航向角误差 Δθ。</p>
+<blockquote>
+<p>我的答案　ΔY = ________ m，Δθ = ________ rad</p>
+<p>计算过程　</p>
+</blockquote>
+<h3>第 3 题　判断约束是否独立</h3>
+<p>激光雷达采集到 1000 个坐标完全相同的点，位置均为 (10, 2) m。没有其他传感器或先验。能否仅凭这些观测独立确定 ΔY 和 Δθ？选择唯一正确的一项。</p>
+<ul>
+<li>[ ] A. 可以，因为点数足够多。</li>
+<li>[ ] B. 可以，因为距离旋转中心足够远。</li>
+<li>[ ] C. 不可以，因为平移与旋转产生的影响无法独立区分。</li>
+<li>[ ] D. 不可以，因为所有点的旋转雅可比都是零。</li>
+</ul>
+<blockquote>
+<p>我的选择　________</p>
+<p>判断依据　</p>
+</blockquote>
