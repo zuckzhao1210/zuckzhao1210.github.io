@@ -10,9 +10,9 @@ window.homepage = {
     // { label: 'Email', url: 'mailto:...' },
   ],
   projects: [
-    // { title: '项目名', slug: 'my-project', tags: ['Web'], description: '项目介绍', url: 'https://...', icon: 'planet', date: '2026' },
+    // { title: '项目名', slug: 'my-project', topic: '前端开发', tags: ['Web'], description: '项目介绍', url: 'https://...', icon: 'planet', date: '2026' },
   ],
   notes: [
-    // { title: '文章标题', slug: 'my-note', tags: ['Web'], body: ['第一段', '第二段'], description: '摘要', url: 'https://...', date: '2026-01-01', icon: 'bolt' },
+    // { title: '文章标题', slug: 'my-note', topic: '前端开发', tags: ['Web'], body: ['第一段', '第二段'], description: '摘要', url: 'https://...', date: '2026-01-01', icon: 'bolt' },
   ],
 };

@@ -2,7 +2,7 @@ const today = new Date().toLocaleDateString('sv-SE');
 const supported = /\.(?:png|jpe?g|gif|webp|avif)$/i;
 function splitTags(raw) {
   return (Array.isArray(raw) ? raw : String(raw || '').split(/[,，]/))
-    .map((v) => String(v).trim())
+    .map((v) => String(v).trim().replace(/^#+/, '').trim())
     .filter(Boolean);
 }
 function pathOf(f) {
@@ -51,6 +51,7 @@ function load(f) {
       const heading = body.match(/^\s*#\s+([^\n]+)/);
       f.defaultTitle = String(config.title || heading?.[1] || f.name);
       f.title = f.defaultTitle;
+      f.topic = typeof config.topic === 'string' ? config.topic.trim() : undefined;
       f.tags = splitTags(config.tags).join(', ');
       f.slug = slugify(config.slug || f.name);
       f.date = String(config.date || today);
@@ -110,6 +111,10 @@ function slugify(name) {
       .replace(/^-+|-+$/g, '') || 'note'
   );
 }
+function topicFor(f, old) {
+  // An omitted topic preserves the published one. An explicit empty string clears it.
+  return f.topic ?? old?.topic ?? '';
+}
 function prepare(f, old) {
   const slug = slugify(f.slug || f.name);
   const box = document.createElement('template');
@@ -138,6 +143,7 @@ function prepare(f, old) {
     slug,
     title: f.title || f.defaultTitle,
     date: old?.date || f.date || today,
+    topic: topicFor(f, old),
     tags: splitTags(f.tags),
     description: f.description || '',
   };

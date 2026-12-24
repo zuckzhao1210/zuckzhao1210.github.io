@@ -34,10 +34,32 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && mobile.matches && !$('dialog[open]')) layout();
 });
 layout();
+function showTopics() {
+  const choices = $('#topicChoices');
+  const topics = new Set([...catalog.values()].map((p) => p.topic).filter(Boolean));
+  for (const f of library) {
+    if (f !== active && f.topic) topics.add(f.topic);
+  }
+  choices.replaceChildren();
+  for (const topic of topics) {
+    const option = node('button', topic);
+    option.type = 'button';
+    option.onclick = () => {
+      active.topic = topic;
+      $('#topic').value = topic;
+      fill();
+    };
+    choices.append(option);
+  }
+}
 function fill() {
   $('#heading').textContent = active.title || active.defaultTitle;
-  $('#topics').textContent = splitTags(active.tags)
-    .map((t) => '#' + t)
+  const topic = topicFor(active, saved(active));
+  if (active.topic === undefined) $('#topic').value = topic;
+  for (const button of $('#topicChoices').children)
+    button.setAttribute('aria-pressed', button.textContent === topic);
+  $('#topics').textContent = [topic, ...splitTags(active.tags).map((t) => '#' + t)]
+    .filter(Boolean)
     .join('   ');
   $('#route').textContent = '/posts/' + slugify(active.slug || active.name) + '/';
   $('#date').textContent = saved(active)?.date || active.date || today;
@@ -56,6 +78,8 @@ async function openDoc(f, fromImport = false) {
   $('#panes').hidden = false;
   $('#select').disabled = false;
   for (const k of ['title', 'tags', 'slug']) $('#' + k).value = f[k];
+  $('#topic').value = topicFor(f, saved(f));
+  showTopics();
   $('#slug').readOnly = !!f.target;
   $('#existing').value = f.target || '';
   $('#issue').textContent = f.issue || '';
@@ -112,6 +136,7 @@ function message(text, link, label = '查看部署 ↗') {
 }
 function setCatalog(posts) {
   catalog = new Map(posts.map((p) => [p.slug, p]));
+  showTopics();
   $('#existing').replaceChildren(
     new Option('按文章 ID 匹配', ''),
     ...posts.map((p) => new Option(p.title + ' · ' + p.slug, p.slug))
@@ -143,7 +168,7 @@ function updateList() {
     for (const f of library) {
       const old = saved(f);
       if ((mode === 'selected' && !f.checked) || (mode === 'draft' && old)) continue;
-      if (![f.path, f.title].join(' ').toLowerCase().includes(q)) continue;
+      if (![f.path, f.title, topicFor(f, old), f.tags].join(' ').toLowerCase().includes(q)) continue;
       const line = node('div', '', 'file');
       const choose = node('input', '');
       choose.type = 'checkbox';
@@ -165,14 +190,17 @@ function updateList() {
     }
   if (mode === 'live' || mode === 'all')
     for (const post of catalog.values()) {
-      if (![post.title, post.slug].join(' ').toLowerCase().includes(q)) continue;
+      if (![post.title, post.slug, post.topic, ...post.tags].join(' ').toLowerCase().includes(q)) continue;
       if (mode === 'all' && library.some((f) => saved(f) === post)) continue;
       const row = node('div', '', 'file remote');
       const link = node('a', '');
       link.href = urlFor(post);
       link.target = '_blank';
       link.rel = 'noopener';
-      link.append(node('strong', post.title), node('small', post.date + ' · 已发布'));
+      link.append(
+        node('strong', post.title),
+        node('small', [post.date, post.topic, '已发布'].filter(Boolean).join(' · '))
+      );
       const button = node('button', '撤回', 'remove');
       button.onclick = () => review(post.slug);
       row.append(link, button);
@@ -228,7 +256,7 @@ window.ondrop = (e) => {
   $('#empty').classList.remove('over');
   if (!busy && !$('dialog[open]')) chooseFiles([...e.dataTransfer.files]);
 };
-for (const k of ['title', 'tags', 'slug'])
+for (const k of ['title', 'topic', 'tags', 'slug'])
   $('#' + k).oninput = (e) => {
     active[k] = e.target.value.trim();
     fill();
@@ -382,7 +410,16 @@ async function review(removeId = '') {
       item.append(node('small', '/posts/' + post.slug + '/ · ' + post.date));
       if (old && !removeId) item.append(node('small', '将替换《' + old.title + '》', 'error'));
       if (!removeId) {
-        item.append(node('small', post.tags.join(' / ') + ' · 图片 ' + assets.size + ' 张'));
+        item.append(
+          node(
+            'small',
+            [
+              '主题 · ' + (post.topic || '未分类'),
+              ...post.tags.map((t) => '#' + t),
+              '图片 ' + assets.size + ' 张',
+            ].join('   ')
+          )
+        );
         for (const file of assets.values()) {
           const image = new Image();
           image.src = URL.createObjectURL(file);

@@ -47,6 +47,7 @@
           ...item,
           type,
           id,
+          topic: item.topic?.trim() || '',
           tags: [...new Set(item.tags || [])],
           index,
           href: item.post
@@ -105,7 +106,9 @@
     const row = element(item.href ? 'a' : 'article', '', 'entry');
     if (item.href) row.href = item.href;
     const info = element('div', '', 'entry-text');
-    const meta = [item.date, ...(item.tags || [])].filter(Boolean).join(' / ');
+    const meta = [item.date, page !== 'notes' && item.topic, ...(item.tags || []).map((t) => '#' + t)]
+      .filter(Boolean)
+      .join(' / ');
     if (meta) info.append(element('p', meta, 'mono'));
     info.append(element('h3', item.title));
     if (item.description) info.append(element('p', item.description));
@@ -128,13 +131,18 @@
     }
     collection.append(bar);
   }
-  function tags(items) {
-    return [...new Set(items.flatMap((i) => i.tags))];
+  function byTopic(items) {
+    const sections = new Map();
+    for (const item of items) {
+      if (!sections.has(item.topic)) sections.set(item.topic, []);
+      sections.get(item.topic).push(item);
+    }
+    return sections;
   }
-  function topic(tag, type = '') {
+  function topic(name = '', type = '') {
     const q = new URLSearchParams();
     if (type) q.set('type', type);
-    if (tag) q.set('tag', tag);
+    if (name) q.set('topic', name);
     return 'topics.html' + (q.size ? '?' + q : '');
   }
   function row(item) {
@@ -171,41 +179,64 @@
       update();
     } else collection.append(track);
   }
-  if (page === 'projects' || page === 'notes') {
-    const list = groups[page];
+  if (page === 'projects') {
+    const list = groups.projects;
     const tag = params.get('tag');
-    const options = tags(list);
+    const options = [...new Set(list.flatMap((i) => i.tags))];
     if (options.length || tag)
       filters([
         ['All', page + '.html', !tag],
-        ...options.map((t) => [t, page + '.html?tag=' + encodeURIComponent(t), t === tag]),
+        ...options.map((t) => ['#' + t, page + '.html?tag=' + encodeURIComponent(t), t === tag]),
       ]);
     const matches = tag ? list.filter((i) => i.tags.includes(tag)) : list;
-    if (!matches.length) collection.append(empty(page, page === 'projects' ? 'planet' : 'bolt'));
-    else if (page === 'projects') gallery(matches);
-    else collection.append(...matches.map(card));
+    if (!matches.length) collection.append(empty(page, 'planet'));
+    else gallery(matches);
+  }
+  if (page === 'notes') {
+    const tag = params.get('tag');
+    const selected = params.get('topic');
+    const sections = byTopic(groups.notes);
+    if (sections.size || tag || selected)
+      filters([
+        ['All', 'notes.html', !selected && !tag],
+        ...[...sections.keys()]
+          .filter(Boolean)
+          .map((t) => [t, 'notes.html?topic=' + encodeURIComponent(t), t === selected]),
+      ]);
+    if (tag) collection.append(element('h2', '#' + tag));
+    for (const [name, notes] of sections) {
+      if (selected && name !== selected) continue;
+      const matches = tag ? notes.filter((i) => i.tags.includes(tag)) : notes;
+      if (!matches.length) continue;
+      const section = element('section', '', 'note-group');
+      const heading = element('h2', name || '未分类');
+      heading.append(element('span', String(matches.length).padStart(2, '0'), 'mono'));
+      section.append(heading, ...matches.map(card));
+      collection.append(section);
+    }
+    if (!collection.querySelector('.entry')) collection.append(empty('notes', 'bolt'));
   }
   if (page === 'topics') {
     const type = ['projects', 'notes'].includes(params.get('type')) ? params.get('type') : '';
     const items = groups[type] || all;
     const tag = params.get('tag');
+    const selected = params.get('topic');
     filters([
-      ['All', topic(), !type && !tag],
-      ...['projects', 'notes'].map((t) => [pages[t], topic('', t), type === t && !tag]),
+      ['All', topic(), !type && !tag && !selected],
+      ...['projects', 'notes'].map((t) => [pages[t], topic('', t), type === t && !tag && !selected]),
     ]);
-    const topics = tags(items);
-    if (tag) {
-      collection.append(element('h2', tag));
-      const matches = items.filter((i) => i.tags.includes(tag));
+    const topics = byTopic(items);
+    topics.delete('');
+    if (tag || selected) {
+      collection.append(element('h2', tag ? '#' + tag : selected));
+      const matches = tag ? items.filter((i) => i.tags.includes(tag)) : topics.get(selected) || [];
       if (!matches.length) collection.append(element('p', 'No matches.'));
       collection.append(...matches.map(row));
-    } else if (!topics.length) collection.append(empty('topics', 'eye'));
+    } else if (!topics.size) collection.append(empty('topics', 'eye'));
     else
-      for (const t of topics) {
+      for (const [t, entries] of topics) {
         const a = link(t, topic(t, type));
-        a.prepend(
-          element('span', String(items.filter((i) => i.tags.includes(t)).length).padStart(2, '0'), 'mono')
-        );
+        a.prepend(element('span', String(entries.length).padStart(2, '0'), 'mono'));
         collection.append(a);
       }
   }
@@ -241,9 +272,10 @@
       const copy = element('div');
       if (item.date) copy.append(element('p', item.date, 'mono'));
       if (item.description) copy.append(element('p', item.description, 'summary'));
+      if (item.topic) copy.append(link(item.topic, topic(item.topic), 'topic-link'));
       for (const t of item.tags) {
         const a = element('a', '#' + t, 'tag');
-        a.href = topic(t);
+        a.href = 'topics.html?tag=' + encodeURIComponent(t);
         copy.append(a);
       }
       const external = linkURL(item.url);
@@ -269,7 +301,7 @@
       title: i.title,
       href: i.href,
       type: i.type,
-      text: [i.description, i.body, i.date, ...i.tags],
+      text: [i.description, i.body, i.date, i.topic, ...i.tags.map((t) => '#' + t)],
     })),
   ];
   const input = $('#search input');

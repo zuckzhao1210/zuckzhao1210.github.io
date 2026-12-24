@@ -249,6 +249,32 @@ main[data-page] h1 {
 #collection h2 {
   margin-block: 48px 22px;
 }
+.note-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+  overflow-wrap: anywhere;
+  font-size: clamp(29px, 3.6vw, 58px);
+  letter-spacing: -0.035em;
+}
+.note-group .entry .mono {
+  text-transform: none;
+}
+.note-group h2 .mono {
+  font-size: 15px;
+  letter-spacing: 0;
+  color: #a63a00;
+}
+.topic-link {
+  display: block;
+  width: fit-content;
+  margin-bottom: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.topic-link:hover {
+  color: #af3900;
+}
 #collection .row {
   border-top: 1px solid var(--rule);
   font-size: clamp(20px, 2.3vw, 42px);

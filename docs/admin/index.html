@@ -78,7 +78,11 @@
           <section id="meta" aria-label="发布设置">
             <h2>发布设置</h2>
             <label>文章标题<input id="title" autocomplete="off" /></label>
-            <label>标签<input id="tags" placeholder="逗号分隔" autocomplete="off" /></label>
+            <label
+              >主题<input id="topic" placeholder="输入新主题或选择下方已有主题" autocomplete="off"
+            /></label>
+            <div id="topicChoices" role="group" aria-label="已有主题"></div>
+            <label>标签<input id="tags" placeholder="#标签，逗号分隔" autocomplete="off" /></label>
             <label>文章 ID<input id="slug" autocomplete="off" /></label>
             <div id="route"></div>
             <label

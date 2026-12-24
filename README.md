@@ -18,6 +18,7 @@
 ---
 title: 记录一次性能优化
 slug: profiling-python
+topic: 性能优化
 tags: [Python, 性能分析]
 date: 2026-01-01
 description: 比较两次采样的耗时
@@ -27,6 +28,12 @@ description: 比较两次采样的耗时
 
 ![结果](images/profile.png)
 ```
+
+## 主题与标签
+
+在发布设置中点击已有主题，或输入新主题名。每篇文章可选一个主题。发布后，Notes 按主题分组，Topics 列出主题和文章数量。未填写主题的新文章显示在 Notes 的“未分类”下。更新文章时，省略 `topic` 会沿用线上主题，清空输入框可取消归类。
+
+标签用逗号分隔，支持 `#Python` 和 `Python` 两种写法。站内搜索可输入主题名、关键词或 `#标签`。
 
 ## 数学公式
 
