@@ -21,6 +21,7 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
 </div>
 <button class="search-btn" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="/">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 1h8v2h2v2h2v7h-2v2h2v2h2v2h2v2h-4v-2h-2v-2h-2v-1H4v-2H2v-2H0V5h2V3h2zM5 3v2H3v6h2v2h6v-2h2V5h-2V3z"/></svg></button>
+<button class="theme-toggle" type="button" data-theme-toggle aria-label="Toggle theme"></button>
 <button class="language" type="button" data-language></button>
 <a class="nav-cta" href="about.html">About me <i class="arrow"></i></a>`
   );
@@ -28,6 +29,7 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
       <div class="wrap foot-links">
         <span data-name>Bilgewater</span>
         <a class="admin-link" href="admin/">Admin</a>
+        <a class="rss-link" href="feed.xml">RSS</a>
         <a class="back-to-top" href="#top">Back to top <i class="arrow up"></i></a>
       </div>
       <div class="signature wrap" aria-hidden="true">
@@ -45,6 +47,45 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
   i18n.bind(document.querySelector('footer'));
   i18n.bind(document.querySelector('#search'));
   i18n.renderLanguage();
+  // Theme switcher (follows system preference until explicitly toggled)
+  const themeKey = 'bilgewater.theme';
+  const themeMedia = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+  const themeBtn = bar.querySelector('[data-theme-toggle]');
+  let savedTheme = null;
+  try {
+    const v = localStorage.getItem(themeKey);
+    if (v === 'dark' || v === 'light') savedTheme = v;
+  } catch {}
+  const currentTheme = () => savedTheme || (themeMedia?.matches ? 'dark' : 'light');
+  const sunIcon =
+    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41"/></svg>';
+  const moonIcon =
+    '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>';
+  function applyTheme() {
+    const theme = currentTheme();
+    document.documentElement.dataset.theme = theme;
+    if (themeBtn) {
+      themeBtn.innerHTML = theme === 'dark' ? sunIcon : moonIcon;
+      themeBtn.setAttribute(
+        'aria-label',
+        i18n.t(theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode')
+      );
+      themeBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+    }
+  }
+  if (themeBtn) {
+    themeBtn.onclick = () => {
+      savedTheme = currentTheme() === 'dark' ? 'light' : 'dark';
+      try {
+        localStorage.setItem(themeKey, savedTheme);
+      } catch {}
+      applyTheme();
+    };
+  }
+  themeMedia?.addEventListener?.('change', () => {
+    if (!savedTheme) applyTheme();
+  });
+  i18n.watch(applyTheme);
   const { page, section } = document.querySelector('main').dataset;
   const active =
     { archive: 'notes', post: section || 'notes', project: 'projects', note: 'notes' }[page] || page;

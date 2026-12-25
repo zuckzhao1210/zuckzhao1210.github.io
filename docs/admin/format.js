@@ -261,13 +261,56 @@ function outline(b) {
   else message(ui('正文暂无标题'));
 }
 
+async function optimizeImage(file) {
+  if (
+    !file ||
+    file.size < 80 * 1024 ||
+    !/\.(?:png|jpe?g)$/i.test(file.name) ||
+    typeof createImageBitmap !== 'function'
+  ) {
+    return file;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxEdge = 2048;
+    const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      bitmap.close?.();
+      return file;
+    }
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.85));
+    if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) return file;
+    const nextName = file.name.replace(/\.(?:png|jpe?g)$/i, '.webp');
+    return new File([blob], nextName, { type: 'image/webp', lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}
+
 function insertFile(file) {
   const picture = supported.test(file.name);
   if (!picture && !/\.(mp4|webm|pdf|zip|docx?|xlsx?|pptx?|csv|txt)$/i.test(file.name))
     return message(ui('不支持该文件格式 · ') + file.name);
+  const target = active;
   const key = 'asset-' + crypto.randomUUID() + '.' + file.name.split('.').pop().toLowerCase();
-  active.attachments.set(key, file);
+  target.attachments.set(key, file);
   block((picture ? '!' : '') + '[' + file.name.replace(/[\[\]\\\n]/g, '') + '](' + key + ')');
+  if (picture) {
+    optimizeImage(file).then((optimized) => {
+      if (optimized !== file && target.attachments?.get(key) === file) {
+        target.attachments.set(key, optimized);
+        if (active === target) refresh();
+      }
+    });
+  }
 }
 function pick(accept) {
   const input = $('#upload'),
@@ -409,7 +452,7 @@ i18n.watch(() => {
     count();
     fill();
     renderPreview(active);
-    if (active.dirty) $('#draftStatus').textContent = ui('未保存');
+    if (active.dirty) $('#draftStatus').textContent = ui(active.autoSaved ? '已自动保存' : '未保存');
     else if ($('#draftStatus').textContent) $('#draftStatus').textContent = ui('已保存到本地');
   }
   fit();

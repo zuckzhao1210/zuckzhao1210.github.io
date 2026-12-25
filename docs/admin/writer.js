@@ -69,6 +69,15 @@ pickImage('#pickCover', '#coverFile', (file) => {
   changed();
   active.cover = file;
   fill();
+  const target = active;
+  if (typeof optimizeImage === 'function') {
+    optimizeImage(file).then((next) => {
+      if (next !== file && target.cover === file) {
+        target.cover = next;
+        if (active === target) fill();
+      }
+    });
+  }
 });
 $('#clearCover').onclick = () => {
   changed();
@@ -105,12 +114,34 @@ function entryFrom(draft, title, body, cover, attachments) {
   };
 }
 
+let autosaveTimer;
+function scheduleAutosave(f) {
+  clearTimeout(autosaveTimer);
+  if (!f || !f.loaded || typeof drafts === 'undefined') return;
+  const version = f.version;
+  autosaveTimer = setTimeout(async () => {
+    if (!f.loaded || !f.dirty || f.version !== version) return;
+    if (typeof isBlank === 'function' && isBlank(f)) return;
+    f.draftId ??= crypto.randomUUID();
+    try {
+      await drafts.save(snapshot(f), false, { auto: true });
+      if (f.version === version) {
+        f.autoSaved = true;
+        if (active === f) $('#draftStatus').textContent = ui('已自动保存');
+      }
+    } catch {
+      // Keep manual save state if autosave fails.
+    }
+  }, 3000);
+}
 function changed() {
   const firstChange = !active.dirty;
   active.dirty = true;
+  active.autoSaved = false;
   if (firstChange) updateList();
   active.version = (active.version || 0) + 1;
   $('#draftStatus').textContent = ui('未保存');
+  scheduleAutosave(active);
 }
 window.addEventListener('beforeunload', (event) => {
   if (library.some((f) => f.dirty)) {
@@ -145,6 +176,7 @@ function snapshot(f = active) {
   return entryFrom(f, f.title, f.body, f.cover, f.attachments);
 }
 $('#save').onclick = async () => {
+  clearTimeout(autosaveTimer);
   const f = active,
     version = f?.version;
   if (!f?.loaded) return;
@@ -153,6 +185,7 @@ $('#save').onclick = async () => {
     await drafts.save(snapshot());
     if (f.version === version) {
       f.dirty = false;
+      f.autoSaved = false;
       updateList();
       if (active === f) $('#draftStatus').textContent = ui('已保存到本地');
     }

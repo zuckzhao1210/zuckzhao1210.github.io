@@ -204,6 +204,26 @@ body:has(dialog[open]) {
 #results p {
   padding: 22px;
 }
+.search-match {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.search-snippet {
+  font-size: 13px;
+  font-weight: 450;
+  color: var(--p-muted);
+  line-height: 1.45;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.search-match mark {
+  background: #f5c96a77;
+  color: inherit;
+  padding: 0 2px;
+}
 /* Collections and reading pages */
 main[data-page] {
   padding-top: var(--nav-h);

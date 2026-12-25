@@ -286,15 +286,105 @@ article :is(sup, li[id^='fn']) {
   scroll-margin-top: 1em;
 }
 
-.nav .language {
+.nav .language,
+.nav .theme-toggle {
   color: #ffce84;
   border-left: 1px solid #385054;
   width: var(--nav-h);
   font-size: 14px;
   font-weight: 700;
 }
-.nav .language:hover {
+.nav .language:hover,
+.nav .theme-toggle:hover {
   background: #25464a;
+}
+:root {
+  --surface: #f2f1ed;
+  --hover-bg: #eeede8;
+  --link-accent: #af3900;
+  --code-inline-bg: #ecebe6;
+  --table-head-bg: #eeede8;
+}
+html[data-theme='dark'] {
+  color-scheme: dark;
+  --paper: #0d1d21;
+  --black: #ebe7dc;
+  --rule: #233f45;
+  --p-bg: #0d1d21;
+  --p-surface: #13282d;
+  --p-ink: #ebe7dc;
+  --p-muted: #9eb3b0;
+  --surface: #13282d;
+  --hover-bg: #18343a;
+  --link-accent: #f3bc65;
+  --code-inline-bg: #173036;
+  --table-head-bg: #152c32;
+}
+html[data-theme='dark'] body .btn--secondary {
+  background: #173036;
+  color: var(--black);
+}
+html[data-theme='dark'] .tabs button {
+  background: #13282d;
+  color: #9eb3b0;
+}
+html[data-theme='dark'] .tabs button[aria-selected='true'] {
+  background: var(--paper);
+  color: var(--black);
+  box-shadow: inset 0 3px var(--brass);
+}
+html[data-theme='dark'] .tabs button:hover {
+  color: var(--black);
+}
+html[data-theme='dark'] .flyout,
+html[data-theme='dark'] #search {
+  background: #112429;
+  color: var(--black);
+  border-color: var(--rule);
+}
+html[data-theme='dark'] .flyout a:hover,
+html[data-theme='dark'] .row:hover {
+  background: var(--hover-bg);
+}
+html[data-theme='dark'] .filters a {
+  background: #142a2f;
+  color: var(--black);
+}
+html[data-theme='dark'] .filters a[aria-current] {
+  background: var(--brass);
+  color: var(--port);
+}
+html[data-theme='dark'] .entry .art.photo {
+  background: #13282d;
+}
+html[data-theme='dark'] .note-group h2 .mono,
+html[data-theme='dark'] .entry i,
+html[data-theme='dark'] .page-head a:hover,
+html[data-theme='dark'] .tag:hover,
+html[data-theme='dark'] .topic-link:hover,
+html[data-theme='dark'] main:is([data-page='notes'], [data-page='blog']) #collection a.entry:hover h3 {
+  color: var(--brass);
+}
+html[data-theme='dark'] .captain-quote {
+  color: #9eb3b0;
+}
+html[data-theme='dark'] article a[download] {
+  color: #6fd3bd;
+}
+html[data-theme='dark'] .reading-progress {
+  background: #234348;
+}
+html[data-theme='dark'] .reading-progress span {
+  color: var(--brass);
+}
+html[data-theme='dark'] .search-match mark {
+  background: #e8af5855;
+}
+@media (max-width: 850px) {
+  html[data-theme='dark'] #sections {
+    background: #10252a;
+    color: var(--black);
+  }
 }
 :lang(zh) .hero #hero-h {
   line-height: 1.17;

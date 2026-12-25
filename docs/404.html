@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <base href="/" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#102e34" />
+    <meta name="description" content="Page not found · Bilgewater" />
+    <title>Page not found · Bilgewater</title>
+    <link rel="icon" href="media/pirate-flag.png" type="image/png" sizes="64x64" />
+    <link rel="preload" href="fonts/manrope.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="site.css" />
+    <link rel="stylesheet" href="pages.css" />
+    <link rel="stylesheet" href="harbor.css" />
+    <script defer src="i18n.js"></script>
+    <script defer src="locale.js"></script>
+    <script defer src="icons.js"></script>
+    <script defer src="content.js"></script>
+    <script defer src="navigation.js"></script>
+    <script defer src="home.js"></script>
+    <script defer src="scroll.js"></script>
+  </head>
+  <body>
+    <header class="nav">
+      <nav class="wrap nav__bar" aria-label="Main">
+        <a class="nav__logo" href="./"
+          ><img src="media/captain.png" width="36" height="36" alt="" /><span data-name>Bilgewater</span></a
+        >
+        <a href="projects.html">Projects</a><a href="notes.html">Notes</a><a href="about.html">About</a>
+      </nav>
+    </header>
+    <main id="top" data-page="not-found">
+      <div class="wrap page">
+        <div class="page-head">
+          <a class="mono" href="./">Home</a>
+          <h1>404 · Page not found</h1>
+        </div>
+        <div class="not-found">
+          <p>The page you are looking for does not exist or has been moved.</p>
+          <div class="btn-row">
+            <a href="./" class="btn btn--primary">Back to home <i class="arrow"></i></a>
+            <a href="notes.html" class="btn btn--secondary">Browse notes <i class="arrow"></i></a>
+          </div>
+        </div>
+      </div>
+    </main>
+    <footer></footer>
+  </body>
+</html>

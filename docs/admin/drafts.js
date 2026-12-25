@@ -37,16 +37,18 @@ const drafts = (() => {
       if (!ok) throw Error(ui('草稿状态已改变，请重新打开文稿管理。'));
     });
   }
-  async function save(entry, trash = false) {
+  async function save(entry, trash = false, options = {}) {
     await load(entry);
     if (!entry.loaded) throw Error(entry.issue);
     const attachments = new Map(entry.assets.filter((a) => a.file).map((a) => [a.raw, a.file]));
     const { file, name, path, cover, title, draftId: id, section, slug, tags, topic } = entry;
     await change(id, (old) => {
       if (old?.deletedAt) return;
-      const history = old
-        ? [{ entry: old.entry, updated: old.updated }, ...(old.history || [])].slice(0, 5)
-        : [];
+      const history = options.auto
+        ? old?.history || []
+        : old
+          ? [{ entry: old.entry, updated: old.updated }, ...(old.history || [])].slice(0, 5)
+          : [];
       const now = Date.now();
       return {
         id,

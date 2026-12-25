@@ -86,5 +86,9 @@ export function article(html, slug) {
     .replaceAll('&amp;', '&')
     .replace(/\s+/g, ' ')
     .trim();
-  return { cleaned, body, plain, images, toc: toc.join('') };
+  const cjk = (plain.match(/[\u4e00-\u9fff\u3400-\u4dbf]/g) || []).length;
+  const latin = (plain.replace(/[\u4e00-\u9fff\u3400-\u4dbf]/g, ' ').match(/[A-Za-z0-9_]+/g) || []).length;
+  const words = cjk + latin;
+  const readingMinutes = Math.max(1, Math.ceil(cjk / 350 + latin / 220));
+  return { cleaned, body, plain, images, toc: toc.join(''), words, readingMinutes };
 }

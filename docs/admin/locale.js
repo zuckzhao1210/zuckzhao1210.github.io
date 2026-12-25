@@ -214,6 +214,7 @@ i18n.add({
   "新博客": "New post",
   "新笔记": "New note",
   "未保存": "Unsaved",
+  "已自动保存": "Autosaved",
   "设为封面 · ": "Use as cover · ",
   "[未载入资源 · ": "[Missing file · ",
   "已匹配 · ": "Matched · ",

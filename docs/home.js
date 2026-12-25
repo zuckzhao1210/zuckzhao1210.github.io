@@ -115,6 +115,7 @@
     topics: 'Topics',
     archive: 'Archive',
     about: 'About me',
+    'not-found': 'Page not found',
   };
   watch(() => {
     document.title =
@@ -335,13 +336,20 @@
       }
   }
   if (page === 'archive') {
+    const selectedType = ['notes', 'blog'].includes(params.get('type')) ? params.get('type') : '';
+    filters([
+      ['All', 'archive.html', !selectedType, true],
+      ['Notes', 'archive.html?type=notes', selectedType === 'notes', true],
+      ['Blog', 'archive.html?type=blog', selectedType === 'blog', true],
+    ]);
+    const pool = selectedType ? groups[selectedType] : [...groups.notes, ...groups.blog];
     const byYear = new Map();
-    for (const item of groups.notes) {
+    for (const item of pool) {
       const year = String(item.date || '').match(/^\d{4}/)?.[0] || 'Undated';
       if (!byYear.has(year)) byYear.set(year, []);
       byYear.get(year).push(item);
     }
-    if (!byYear.size) collection.append(empty('notes', 'lantern'));
+    if (!byYear.size) collection.append(empty(selectedType === 'blog' ? 'posts' : 'notes', 'lantern'));
     for (const year of [...byYear.keys()].sort((a, b) => (Number(b) || 0) - (Number(a) || 0))) {
       const items = byYear.get(year).sort((a, b) => String(b.date).localeCompare(String(a.date)));
       const heading = element('h2', year);
@@ -393,29 +401,115 @@
   }
   const searchIndex = [
     { title: 'Home', href: './', text: [name, data.intro, data.headline, data.zh?.intro, data.zh?.headline] },
-    ...Object.entries(pages).map(([id, title]) => ({
-      title,
-      href: id + '.html',
-      text: id === 'about' ? [data.bio, data.zh?.bio] : [],
-    })),
+    ...Object.entries(pages)
+      .filter(([id]) => id !== 'not-found')
+      .map(([id, title]) => ({
+        title,
+        href: id + '.html',
+        text: id === 'about' ? [data.bio, data.zh?.bio] : [],
+      })),
     ...all.map((i) => ({
+      slug: i.slug || i.id,
       title: i.title,
       href: i.href,
       type: i.type,
       icon: i.icon,
       index: i.index,
+      date: i.date,
+      body: i.body || '',
       text: [i.description, i.body, i.date, i.topic, ...i.tags.map((t) => '#' + t)],
     })),
   ];
+  let fullIndexLoaded = false;
+  let fullIndexPromise = null;
+  function loadFullSearchIndex() {
+    if (fullIndexLoaded || fullIndexPromise || !data.searchIndexUrl || typeof fetch !== 'function') return;
+    fullIndexPromise = fetch(data.searchIndexUrl)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((records) => {
+        if (!Array.isArray(records)) return;
+        const bySlug = new Map(records.map((r) => [r.slug, r]));
+        for (const item of searchIndex) {
+          if (!item.type || !item.slug) continue;
+          const record = bySlug.get(item.slug);
+          if (record?.body) {
+            item.body = record.body;
+            item.text.push(record.body);
+          }
+        }
+        fullIndexLoaded = true;
+        if (input.value.trim()) renderSearch();
+      })
+      .catch(() => {});
+  }
+  function highlightText(target, text, terms) {
+    if (!terms.length || !text) {
+      target.append(document.createTextNode(text || ''));
+      return;
+    }
+    const escaped = terms.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+    const re = new RegExp('(' + escaped + ')', 'gi');
+    let last = 0;
+    for (const m of text.matchAll(re)) {
+      if (m.index > last) target.append(document.createTextNode(text.slice(last, m.index)));
+      target.append(element('mark', m[0]));
+      last = m.index + m[0].length;
+    }
+    if (last < text.length) target.append(document.createTextNode(text.slice(last)));
+  }
+  function snippetFor(item, terms) {
+    const source = item.body || item.text.find((v) => typeof v === 'string' && v.trim()) || '';
+    if (!source || !terms.length) return '';
+    const lower = source.toLowerCase();
+    let hit = -1;
+    for (const term of terms) {
+      const idx = lower.indexOf(term);
+      if (idx >= 0 && (hit < 0 || idx < hit)) hit = idx;
+    }
+    if (hit < 0) return '';
+    const start = Math.max(0, hit - 28);
+    const end = Math.min(source.length, hit + 84);
+    return (start > 0 ? '…' : '') + source.slice(start, end).trim() + (end < source.length ? '…' : '');
+  }
   const input = $('#search input');
   const results = $('#results');
-  input.oninput = () => {
+  function renderSearch() {
     const query = input.value.trim().toLowerCase();
-    const matches = searchIndex.filter((i) =>
-      query ? [i.title, i.type ? '' : t(i.title), ...i.text].join(' ').toLowerCase().includes(query) : !i.type
+    const terms = query ? query.split(/\s+/).filter(Boolean) : [];
+    const matches = searchIndex.filter((i) => {
+      if (!terms.length) return !i.type;
+      const hay = [i.title, i.type ? '' : t(i.title), ...i.text].join(' ').toLowerCase();
+      return terms.every((term) => hay.includes(term));
+    });
+    results.replaceChildren(
+      ...matches.map((i) => {
+        if (!i.type) return link(t(i.title), i.href);
+        const a = row(i);
+        if (terms.length) {
+          const titleNode = [...a.childNodes].find((n) => n.nodeType === 3 && n.data.trim());
+          if (titleNode) {
+            const box = element('span', '', 'search-match');
+            const titleEl = element('span', '', 'search-title');
+            highlightText(titleEl, titleNode.data, terms);
+            box.append(titleEl);
+            const snippet = snippetFor(i, terms);
+            if (snippet) {
+              const excerpt = element('small', '', 'search-snippet');
+              highlightText(excerpt, snippet, terms);
+              box.append(excerpt);
+            }
+            titleNode.replaceWith(box);
+          }
+        }
+        return a;
+      })
     );
-    results.replaceChildren(...matches.map((i) => (i.type ? row(i) : link(t(i.title), i.href))));
     if (!matches.length) results.append(element('p', t('No results.')));
+  }
+  input.onfocus = loadFullSearchIndex;
+  input.oninput = () => {
+    loadFullSearchIndex();
+    renderSearch();
   };
   input.onkeydown = (e) => {
     if (e.isComposing) return;
@@ -430,13 +524,14 @@
       document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
     }
   }
+  const emptyIcons = { projects: 'ship', notes: 'compass', blog: 'twisted-fate' };
   for (const [index, tab] of tabs.entries()) {
-    const list = groups[tab.id];
+    const list = groups[tab.id] || [];
     tab.prepend(badge(sectionIcons[tab.id]));
     tab.querySelector('span').textContent = String(list.length).padStart(2, '0');
     const panel = document.getElementById(tab.getAttribute('aria-controls'));
     panel.append(...list.slice(0, 3).map(card));
-    if (!list.length) panel.append(empty(tab.id, index ? 'compass' : 'ship'));
+    if (!list.length) panel.append(empty(tab.id, emptyIcons[tab.id] || 'compass'));
     const more = link('View all ' + tab.id, tab.id + '.html', 'btn btn--primary');
     i18n.bind(more);
     panel.append(more);
@@ -448,13 +543,23 @@
       const key = event.key;
       if (!['ArrowRight', 'ArrowLeft', 'Home', 'End'].includes(key)) return;
       event.preventDefault();
-      const next = key === 'Home' ? tabs[0] : key === 'End' ? tabs.at(-1) : tabs[1 - index];
+      const next =
+        key === 'Home'
+          ? tabs[0]
+          : key === 'End'
+            ? tabs.at(-1)
+            : tabs[(index + (key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length];
       next.focus();
       next.click();
     };
   }
   function sync() {
-    if (tabs.some((tab) => location.hash === '#' + tab.id)) select(location.hash.slice(1));
+    if (tabs.some((tab) => location.hash === '#' + tab.id)) {
+      select(location.hash.slice(1));
+    } else if (tabs.length && !groups.projects.length) {
+      const fallback = tabs.find((tab) => (groups[tab.id] || []).length > 0);
+      if (fallback) select(fallback.id);
+    }
   }
   window.addEventListener('hashchange', sync);
   sync();
