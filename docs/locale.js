@@ -17,7 +17,7 @@ i18n.add({
   'Back to home': '返回首页', 'Browse notes': '浏览笔记',
   Undated: '无日期', Uncategorized: '未分类', Contents: '目录',
   'Reading progress': '阅读进度',
-  Previous: '上一篇', Next: '下一篇', 'Adjacent posts': '相邻文章',
+  Previous: '上一篇', Next: '下一篇', 'Adjacent posts': '相邻文章', Comments: '评论',
   'Copy section link': '复制章节链接', 'Link copied': '链接已复制',
   'Close image': '关闭大图',
   'Switch to dark mode': '切换深色模式', 'Switch to light mode': '切换浅色模式', 'Toggle theme': '切换主题',

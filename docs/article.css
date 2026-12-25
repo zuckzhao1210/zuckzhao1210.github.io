@@ -241,6 +241,19 @@ html:has(:focus-visible) {
   padding-top: 28px;
   border-top: 1px solid var(--rule);
 }
+.comments-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+  font-size: clamp(20px, 1.8vw, 24px);
+  font-weight: 680;
+  letter-spacing: -0.02em;
+}
+.comments-head .harbor-badge {
+  width: 24px;
+  height: 24px;
+}
 .zoomable {
   cursor: var(--cursor-zoom-in, zoom-in);
 }

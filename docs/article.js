@@ -179,8 +179,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const col = document.querySelector('.article-col') || markdown.parentElement;
     const host = document.createElement('section');
     host.className = 'post-comments';
-    host.setAttribute('aria-label', 'Comments');
-    const giscusTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light');
+    const title = document.createElement('h2');
+    title.className = 'comments-head';
+    const badge = document.createElement('img');
+    badge.className = 'harbor-badge';
+    badge.src = 'media/icons/lantern.png';
+    badge.alt = '';
+    badge.width = 24;
+    badge.height = 24;
+    const label = document.createElement('span');
+    title.append(badge, label);
+    host.append(title);
+    i18n.watch(() => {
+      const text = i18n.t('Comments');
+      label.textContent = text;
+      host.setAttribute('aria-label', text);
+    });
+    const giscusTheme = () => {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      if (location.protocol === 'https:') {
+        return location.origin + (dark ? '/giscus-dark.css' : '/giscus-light.css');
+      }
+      return dark ? 'dark_dimmed' : 'light';
+    };
     const giscusLang = () => (i18n.lang === 'zh' ? 'zh-CN' : 'en');
     const script = document.createElement('script');
     script.src = 'https://giscus.app/client.js';

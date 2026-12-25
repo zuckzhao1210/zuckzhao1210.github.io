@@ -1,0 +1,74 @@
+@import url('https://giscus.app/themes/light.css');
+
+main {
+  --color-canvas-default: #faf9f5;
+  --color-canvas-subtle: #f2f1ed;
+  --color-canvas-inset: #f5f4ef;
+  --color-border-default: #d8d9cf;
+  --color-border-muted: #e3e3da;
+  --color-neutral-muted: rgba(21, 46, 51, 0.08);
+  --color-fg-default: #152e33;
+  --color-fg-muted: #5c6b6a;
+  --color-fg-subtle: #6e7d7b;
+  --color-accent-fg: #af3900;
+  --color-accent-emphasis: #102e34;
+  --color-accent-muted: rgba(232, 175, 88, 0.45);
+  --color-accent-subtle: rgba(232, 175, 88, 0.16);
+  --color-btn-text: #152e33;
+  --color-btn-bg: #f2f1ed;
+  --color-btn-border: #d8d9cf;
+  --color-btn-hover-bg: #e7e6df;
+  --color-btn-hover-border: #aa8145;
+  --color-btn-primary-text: #102e34;
+  --color-btn-primary-bg: #e8af58;
+  --color-btn-primary-border: #aa8145;
+  --color-btn-primary-hover-bg: #ffcb78;
+  --color-btn-primary-hover-border: #aa8145;
+  --color-btn-primary-disabled-text: rgba(16, 46, 52, 0.55);
+  --color-btn-primary-disabled-bg: rgba(232, 175, 88, 0.55);
+  --color-btn-primary-disabled-border: transparent;
+  --color-social-reaction-bg-hover: #eeede8;
+  --color-social-reaction-bg-reacted-hover: rgba(232, 175, 88, 0.28);
+}
+
+html,
+body {
+  background: transparent;
+  cursor: url('https://zuckzhao1210.github.io/media/cursor-default.svg') 2 2, auto;
+}
+
+a,
+button,
+summary,
+[role='button'] {
+  cursor: url('https://zuckzhao1210.github.io/media/cursor-pointer.svg') 2 2, pointer !important;
+}
+
+textarea,
+input {
+  cursor: url('https://zuckzhao1210.github.io/media/cursor-text.svg') 16 16, text !important;
+}
+
+.gsc-comment-box,
+.gsc-comment,
+.gsc-replies,
+.gsc-comment-box-textarea,
+.gsc-comment-box-preview,
+.btn,
+.btn-primary {
+  border-radius: 0 !important;
+}
+
+.gsc-comment-box,
+.gsc-comment {
+  border-color: #d8d9cf !important;
+}
+
+.gsc-comment-box-tabs {
+  background: #f2f1ed !important;
+}
+
+.btn-primary {
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
