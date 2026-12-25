@@ -43,28 +43,33 @@ html:has(:focus-visible) {
 .read-grid .topic-link {
   margin-bottom: 5px;
 }
-.read-grid nav {
+.read-grid aside nav,
+.mobile-toc nav {
   border-top: 1px solid var(--rule);
   padding-top: 12px;
 }
-.read-grid nav a {
+.read-grid aside nav a,
+.mobile-toc nav a {
   display: block;
   padding: 5px 0 5px 10px;
   border-left: 2px solid transparent;
   font-weight: 650;
   transition: color 0.15s, border-color 0.15s;
 }
-.read-grid nav .h3 {
+.read-grid aside nav .h3,
+.mobile-toc nav .h3 {
   padding-left: 20px;
   font-weight: 500;
   font-size: 13px;
   color: var(--p-muted);
 }
-.read-grid nav a[aria-current='true'] {
+.read-grid aside nav a[aria-current='true'],
+.mobile-toc nav a[aria-current='true'] {
   color: var(--link-accent, #af3900);
   border-left-color: var(--orange);
 }
-.read-grid nav a:hover,
+.read-grid aside nav a:hover,
+.mobile-toc nav a:hover,
 .markdown a {
   color: var(--link-accent, #af3900);
 }
@@ -201,24 +206,35 @@ html:has(:focus-visible) {
   padding-top: 24px;
   border-top: 1px solid var(--rule);
 }
-.pager-link {
+.post-pager .pager-link {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 16px 18px;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 20px;
   border: 1px solid var(--rule);
   background: var(--surface, #f2f1ed);
-  transition: border-color 0.18s, background 0.18s;
+  color: var(--black);
+  transition: border-color 0.18s, background 0.18s, color 0.18s;
 }
-.pager-link:hover {
+.post-pager .pager-link:hover {
   border-color: var(--orange);
+  color: var(--link-accent, #af3900);
 }
-.pager-next {
+.post-pager .pager-link .mono {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  color: var(--p-muted);
+}
+.post-pager .pager-next {
   text-align: right;
+  align-items: flex-end;
 }
-.pager-link strong {
+.post-pager .pager-link strong {
   font-size: 16px;
-  line-height: 1.4;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .post-comments {
   margin-top: 48px;
@@ -298,8 +314,9 @@ dialog.lightbox figcaption {
   .post-pager {
     grid-template-columns: minmax(0, 1fr);
   }
-  .pager-next {
+  .post-pager .pager-next {
     text-align: left;
+    align-items: flex-start;
   }
 }
 @media print {
