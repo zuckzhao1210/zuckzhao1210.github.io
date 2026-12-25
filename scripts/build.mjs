@@ -15,6 +15,8 @@ await cp('docs', out, { recursive: true });
 const revision = process.env.GITHUB_SHA || 'local';
 const pages = (await readdir(out)).filter((file) => file.endsWith('.html'));
 const publicPages = pages.filter((p) => !['note.html', 'project.html', '404.html'].includes(p));
+const themeInit =
+  `<script>try{var t=localStorage.getItem('bilgewater.theme');document.documentElement.dataset.theme=t==='dark'||t==='light'?t:(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}catch{}</script>`;
 for (const page of [...pages, 'admin/index.html', 'admin/oauth.html']) {
   const path = out + '/' + page;
   let html = await read(path);
@@ -22,6 +24,9 @@ for (const page of [...pages, 'admin/index.html', 'admin/oauth.html']) {
     /(?:src|href)="(?:(?:\.\.\/)?(?:icons|i18n|locale)\.js|callback\.js|article\.js|content\.js|navigation\.js|home\.js|scroll\.js|tokens\.css|harbor\.css|site\.css|pages\.css|studio\.css|studio\.js|(?:entrance|manager)\.(?:css|js)|login\.js|github\.js|markdown\.js|writer\.js|writer\.css|format\.js|drafts\.js|(?:\.\.\/)?story\.(?:js|css))"/g,
     (attr) => attr.slice(0, -1) + '?v=' + encodeURIComponent(revision) + '"'
   );
+  if (!page.startsWith('admin/')) {
+    html = html.replace('<link rel="stylesheet"', themeInit + '\n    <link rel="stylesheet"');
+  }
   if (publicPages.includes(page)) {
     const pageUrl = page === 'index.html' ? siteUrl + '/' : siteUrl + '/' + page;
     const titleMatch = html.match(/<title>([^<]+)<\/title>/);

@@ -124,3 +124,17 @@ test('article.js renders reading meta, heading anchors, and image lightbox', (t)
   assert.equal(lightbox.open, true);
   assert.equal(lightbox.querySelector('figcaption').textContent, 'Diagram');
 });
+
+test('content.js includes ByteScope and FluxDown RS projects with links and details', (t) => {
+  const dom = new JSDOM(read('projects.html'), { url: 'https://example.test/projects.html', runScripts: 'outside-only' });
+  const w = dom.window;
+  t.after(() => w.close());
+  runInContext(read('content.js'), dom.getInternalVMContext());
+  const slugs = w.homepage.projects.map((p) => p.slug);
+  assert.ok(slugs.includes('bytescope'));
+  assert.ok(slugs.includes('fluxdown-rs'));
+  for (const p of w.homepage.projects) {
+    assert.ok(p.url.startsWith('https://github.com/zuckzhao1210/'));
+    assert.ok(Array.isArray(p.body) && p.body.length >= 2);
+  }
+});

@@ -15,7 +15,7 @@
   max-width: 62ch;
   font-size: clamp(16px, 1.5vw, 24px);
   line-height: 1.6;
-  color: #585853;
+  color: var(--p-muted, #585853);
   white-space: pre-line;
   margin: 18px 0;
 }
@@ -52,6 +52,20 @@ article blockquote[data-callout] > strong img {
 }
 article blockquote[data-callout] > p {
   margin: 6px 0 0;
+}
+html[data-theme='dark'] article blockquote[data-callout] {
+  --accent: #63c5da;
+  background: color-mix(in srgb, var(--accent) 16%, #0f2429);
+  color: #e6e3d8;
+}
+html[data-theme='dark'] article blockquote[data-callout='TIP'] {
+  --accent: #4fd1b5;
+}
+html[data-theme='dark'] article blockquote[data-callout='IMPORTANT'] {
+  --accent: #f0ba65;
+}
+html[data-theme='dark'] article blockquote:is([data-callout='CAUTION'], [data-callout='WARNING']) {
+  --accent: #f07c5e;
 }
 @media (max-width: 640px) {
   .story-cover {

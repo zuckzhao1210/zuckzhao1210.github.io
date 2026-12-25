@@ -301,5 +301,15 @@ i18n.add({
   "确认撤回": "Confirm removal",
   "笔记预览": "Note preview",
   "正文已修改": "Content changed",
-  "正文待发布": "Unpublished edits"
+  "正文待发布": "Unpublished edits",
+  "导出备份": "Export backup",
+  "导入备份": "Import backup",
+  "没有可导出的本地草稿": "No local drafts to export",
+  "已导出 ": "Exported ",
+  " 篇草稿备份": " draft backups",
+  "已导入 ": "Imported ",
+  " 篇草稿": " drafts",
+  "备份文件格式无效": "Invalid backup file format",
+  "导出失败 · ": "Export failed · ",
+  "导入失败 · ": "Import failed · "
 });

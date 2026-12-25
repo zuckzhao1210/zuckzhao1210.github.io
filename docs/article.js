@@ -172,4 +172,46 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
   }
+
+  // Optional Giscus comments (enabled when window.homepage.comments is configured)
+  const commentsCfg = window.homepage?.comments;
+  if (commentsCfg?.repo && commentsCfg?.repoId && commentsCfg?.category && commentsCfg?.categoryId) {
+    const col = document.querySelector('.article-col') || markdown.parentElement;
+    const host = document.createElement('section');
+    host.className = 'post-comments';
+    host.setAttribute('aria-label', 'Comments');
+    const giscusTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light');
+    const giscusLang = () => (i18n.lang === 'zh' ? 'zh-CN' : 'en');
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.dataset.repo = commentsCfg.repo;
+    script.dataset.repoId = commentsCfg.repoId;
+    script.dataset.category = commentsCfg.category;
+    script.dataset.categoryId = commentsCfg.categoryId;
+    script.dataset.mapping = commentsCfg.mapping || 'pathname';
+    script.dataset.strict = '0';
+    script.dataset.reactionsEnabled = '1';
+    script.dataset.emitMetadata = '0';
+    script.dataset.inputPosition = 'top';
+    script.dataset.theme = giscusTheme();
+    script.dataset.lang = giscusLang();
+    script.dataset.loading = 'lazy';
+    host.append(script);
+    col.append(host);
+    const syncGiscus = () => {
+      const iframe = host.querySelector('iframe.giscus-frame');
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: giscusTheme(), lang: giscusLang() } } },
+        'https://giscus.app'
+      );
+    };
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(syncGiscus).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme', 'lang'],
+      });
+    }
+  }
 });

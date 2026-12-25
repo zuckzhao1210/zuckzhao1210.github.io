@@ -220,6 +220,11 @@ html:has(:focus-visible) {
   font-size: 16px;
   line-height: 1.4;
 }
+.post-comments {
+  margin-top: 48px;
+  padding-top: 28px;
+  border-top: 1px solid var(--rule);
+}
 .zoomable {
   cursor: var(--cursor-zoom-in, zoom-in);
 }
@@ -295,5 +300,46 @@ dialog.lightbox figcaption {
   }
   .pager-next {
     text-align: left;
+  }
+}
+@media print {
+  body {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .nav,
+  footer,
+  .read-grid aside nav,
+  .mobile-toc,
+  .post-pager,
+  .heading-anchor,
+  .markdown pre button,
+  .post-comments,
+  dialog.lightbox {
+    display: none !important;
+  }
+  main[data-page] {
+    padding-top: 0 !important;
+    border: 0 !important;
+  }
+  .read-grid {
+    display: block !important;
+  }
+  .read-grid aside {
+    position: static !important;
+    margin-bottom: 16px;
+  }
+  .markdown :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  .markdown :is(pre, blockquote, table, img) {
+    break-inside: avoid;
+  }
+  .markdown pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    border: 1px solid #ccc;
+    background: #f6f6f6 !important;
+    color: #111 !important;
   }
 }

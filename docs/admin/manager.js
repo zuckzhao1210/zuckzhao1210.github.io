@@ -71,6 +71,41 @@ function openManager(key, pick = false) {
 }
 $('#drafts').onclick = () => openManager('draft');
 $('#closeManager').onclick = () => manager.close();
+$('#exportDrafts').onclick = async () => {
+  try {
+    const bundle = await drafts.exportAll();
+    if (!bundle.records.length) {
+      $('#managerStatus').textContent = ui('没有可导出的本地草稿');
+      return;
+    }
+    const blob = new Blob([JSON.stringify(bundle)], { type: 'application/json' });
+    const a = node('a', '');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bilgewater-drafts-' + today + '.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    $('#managerStatus').textContent = ui('已导出 ') + bundle.records.length + ui(' 篇草稿备份');
+  } catch (err) {
+    $('#managerStatus').textContent = ui('导出失败 · ') + err.message;
+  }
+};
+$('#importDrafts').onclick = () => {
+  const input = $('#importDraftsFile');
+  input.value = '';
+  input.click();
+};
+$('#importDraftsFile').onchange = async (e) => {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const payload = JSON.parse(await file.text());
+    const { imported } = await drafts.importAll(payload);
+    await refreshRecords(ui('已导入 ') + imported + ui(' 篇草稿'));
+  } catch (err) {
+    $('#managerStatus').textContent = ui('导入失败 · ') + err.message;
+  }
+};
 manager.onclose = () => listing++;
 for (const b of $('#folders').children) b.onclick = () => openManager(b.dataset.folder);
 for (const key of ['query', 'kind', 'subject', 'order']) {

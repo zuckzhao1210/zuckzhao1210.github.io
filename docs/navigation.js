@@ -86,6 +86,22 @@ ${group('notes', 'Notes', 'Archive', 'archive.html')}
     if (!savedTheme) applyTheme();
   });
   i18n.watch(applyTheme);
+  // Optional cookieless analytics (enabled only when configured in content.js)
+  const analytics = window.homepage?.analytics;
+  if (analytics?.cloudflareToken) {
+    const s = document.createElement('script');
+    s.defer = true;
+    s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+    s.dataset.cfBeacon = JSON.stringify({ token: analytics.cloudflareToken });
+    document.head.append(s);
+  }
+  if (analytics?.goatcounter) {
+    const s = document.createElement('script');
+    s.async = true;
+    s.src = 'https://gc.zgo.at/count.js';
+    s.dataset.goatcounter = analytics.goatcounter;
+    document.head.append(s);
+  }
   const { page, section } = document.querySelector('main').dataset;
   const active =
     { archive: 'notes', post: section || 'notes', project: 'projects', note: 'notes' }[page] || page;

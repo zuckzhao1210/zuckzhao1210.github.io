@@ -44,6 +44,12 @@
   font-size: 12px;
   margin-left: auto;
 }
+.manager-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 #select {
   margin-left: 0;
 }

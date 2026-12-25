@@ -103,5 +103,129 @@ const drafts = (() => {
   const restore = (id) =>
     change(id, (row) => (row?.deletedAt ? { ...row, deletedAt: null, updated: Date.now() } : undefined));
   const purge = (id) => change(id, (row) => (row?.deletedAt ? null : undefined));
-  return { get, save, list, trash, restore, purge };
+
+  async function encodeFile(file) {
+    if (!file) return null;
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 8192) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+    }
+    return { name: file.name || 'file', type: file.type || '', data: btoa(binary) };
+  }
+  function decodeFile(raw) {
+    if (!raw?.data) return null;
+    const binary = atob(raw.data);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new File([bytes], raw.name || 'file', { type: raw.type || '' });
+  }
+  async function serializeEntry(entry) {
+    const attachments = [];
+    if (entry?.attachments instanceof Map) {
+      for (const [k, f] of entry.attachments.entries()) {
+        attachments.push([k, await encodeFile(f)]);
+      }
+    }
+    return {
+      name: entry.name,
+      path: entry.path,
+      draftId: entry.draftId,
+      file: await encodeFile(entry.file),
+      cover: entry.cover ? await encodeFile(entry.cover) : entry.cover ?? null,
+      attachments,
+    };
+  }
+  function deserializeEntry(raw) {
+    const attachments = new Map();
+    for (const [k, f] of raw.attachments || []) {
+      const file = decodeFile(f);
+      if (file) attachments.set(k, file);
+    }
+    return {
+      name: raw.name,
+      path: raw.path,
+      draftId: raw.draftId,
+      file: decodeFile(raw.file),
+      cover: raw.cover && typeof raw.cover === 'object' ? decodeFile(raw.cover) : raw.cover ?? undefined,
+      attachments,
+    };
+  }
+  async function exportAll() {
+    const all = await transaction('readonly', (store) => {
+      const rows = [];
+      const cursor = store.openCursor();
+      cursor.onsuccess = () => {
+        const c = cursor.result;
+        if (!c) return;
+        rows.push(c.value);
+        c.continue();
+      };
+      return () => rows;
+    });
+    const records = [];
+    for (const row of all) {
+      const history = [];
+      for (const h of row.history || []) {
+        history.push({ updated: h.updated, entry: await serializeEntry(h.entry) });
+      }
+      records.push({
+        id: row.id,
+        title: row.title,
+        section: row.section,
+        slug: row.slug,
+        tags: row.tags,
+        topic: row.topic,
+        updated: row.updated,
+        deletedAt: row.deletedAt ?? null,
+        history,
+        entry: await serializeEntry(row.entry),
+      });
+    }
+    return { version: 1, exportedAt: new Date().toISOString(), records };
+  }
+  async function importAll(payload) {
+    if (!payload || payload.version !== 1 || !Array.isArray(payload.records)) {
+      throw Error(ui('备份文件格式无效'));
+    }
+    let imported = 0;
+    let skipped = 0;
+    for (const raw of payload.records) {
+      if (!raw?.id || !raw?.entry?.file) {
+        skipped++;
+        continue;
+      }
+      const next = {
+        id: String(raw.id),
+        title: raw.title || '',
+        section: raw.section || 'notes',
+        slug: raw.slug || '',
+        tags: raw.tags || '',
+        topic: raw.topic || '',
+        updated: Number(raw.updated) || Date.now(),
+        deletedAt: raw.deletedAt ?? null,
+        history: (raw.history || [])
+          .filter((h) => h?.entry?.file)
+          .slice(0, 5)
+          .map((h) => ({ updated: h.updated, entry: deserializeEntry(h.entry) })),
+        entry: deserializeEntry(raw.entry),
+      };
+      const wrote = await transaction('readwrite', (store) => {
+        const req = store.get(next.id);
+        let applied = false;
+        req.onsuccess = () => {
+          const old = req.result;
+          if (!old || next.updated >= (old.updated || 0)) {
+            store.put(next);
+            applied = true;
+          }
+        };
+        return () => applied;
+      });
+      if (wrote) imported++;
+      else skipped++;
+    }
+    return { imported, skipped };
+  }
+  return { get, save, list, trash, restore, purge, exportAll, importAll };
 })();

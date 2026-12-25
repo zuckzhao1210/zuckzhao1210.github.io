@@ -202,7 +202,12 @@
             <h2 id="managerTitle">
               <img src="../media/icons/ship.png" width="32" height="32" alt="" /><span>文稿管理</span>
             </h2>
-            <button id="closeManager" aria-label="关闭文稿管理">关闭</button>
+            <div class="manager-tools">
+              <button type="button" id="exportDrafts">导出备份</button>
+              <button type="button" id="importDrafts">导入备份</button>
+              <input id="importDraftsFile" type="file" accept="application/json,.json" hidden />
+              <button id="closeManager" aria-label="关闭文稿管理">关闭</button>
+            </div>
           </div>
           <nav id="folders" aria-label="文稿状态">
             <button data-folder="draft">草稿箱</button><button data-folder="live">已发布</button
