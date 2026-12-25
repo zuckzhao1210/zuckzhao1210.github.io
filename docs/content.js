@@ -51,13 +51,13 @@ window.homepage = {
       ],
     },
   ],
-  // 可选：启用 GitHub Discussions 评论（需在仓库开启 Discussions 并前往 https://giscus.app 获取 repoId 与 categoryId）
-  // comments: {
-  //   repo: 'zuckzhao1210/zuckzhao1210.github.io',
-  //   repoId: '',
-  //   category: 'Announcements',
-  //   categoryId: '',
-  // },
+  comments: {
+    repo: 'zuckzhao1210/zuckzhao1210.github.io',
+    repoId: 'R_kgDOWfVbOQ',
+    category: 'Announcements',
+    categoryId: 'DIC_kwDOWfVbOc4DOXFb',
+    inputPosition: 'bottom',
+  },
   // 可选：轻量无 Cookie 访问统计（填任意一个即可自动启用）
   // analytics: {
   //   cloudflareToken: '', // Cloudflare Web Analytics beacon token
