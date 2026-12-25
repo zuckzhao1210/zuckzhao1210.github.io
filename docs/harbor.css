@@ -8,16 +8,34 @@
   --brass: #e8af58;
   --cursor-default: url('media/cursor-default.svg') 2 2, auto;
   --cursor-pointer: url('media/cursor-pointer.svg') 2 2, pointer;
+  --cursor-text: url('media/cursor-text.svg') 16 16, text;
+  --cursor-wait: url('media/cursor-wait.svg') 16 16, wait;
+  --cursor-not-allowed: url('media/cursor-not-allowed.svg') 16 16, not-allowed;
+  --cursor-zoom-in: url('media/cursor-zoom-in.svg') 13 13, zoom-in;
 }
 html,
 body {
   cursor: var(--cursor-default);
 }
-body :is(a, button, summary, select, label[for], [role='tab'], [role='button'], .zoomable) {
+body :is(a, button, summary, select, label[for], [role='tab'], [role='button']) {
   cursor: var(--cursor-pointer);
 }
-body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea) {
-  cursor: text;
+body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea, [contenteditable='true']) {
+  cursor: var(--cursor-text);
+}
+body .zoomable {
+  cursor: var(--cursor-zoom-in);
+}
+body :is(:disabled, [aria-disabled='true']) {
+  cursor: var(--cursor-not-allowed);
+}
+html[aria-busy='true'],
+html[aria-busy='true'] *,
+body.is-busy,
+body.is-busy *,
+[aria-busy='true'],
+[aria-busy='true'] * {
+  cursor: var(--cursor-wait) !important;
 }
 body .nav {
   background: var(--port);

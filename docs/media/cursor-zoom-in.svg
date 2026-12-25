@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="goldZ" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff4d2"/>
+      <stop offset="50%" stop-color="#c89b3c"/>
+      <stop offset="100%" stop-color="#6e5020"/>
+    </linearGradient>
+    <linearGradient id="lensZ" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1b5c66"/>
+      <stop offset="100%" stop-color="#071e24"/>
+    </linearGradient>
+  </defs>
+  <!-- Handle + lens outline -->
+  <path d="M19.8 19.8 L28.2 28.2" stroke="#051115" stroke-width="5.2" stroke-linecap="square"/>
+  <circle cx="13" cy="13" r="10.2" fill="#051115" stroke="#051115" stroke-width="2"/>
+  <!-- Handle gold -->
+  <path d="M19.8 19.8 L27.6 27.6" stroke="url(#goldZ)" stroke-width="3" stroke-linecap="square"/>
+  <!-- Lens frame & glass -->
+  <circle cx="13" cy="13" r="8.8" fill="url(#lensZ)" stroke="url(#goldZ)" stroke-width="2.2"/>
+  <!-- Glowing Hextech plus -->
+  <path d="M13 8.2 V17.8 M8.2 13 H17.8" stroke="#76f9ee" stroke-width="2.2" stroke-linecap="square"/>
+</svg>

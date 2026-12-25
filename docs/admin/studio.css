@@ -8,6 +8,9 @@
   --muted: #556967;
   --cursor-default: url('../media/cursor-default.svg') 2 2, auto;
   --cursor-pointer: url('../media/cursor-pointer.svg') 2 2, pointer;
+  --cursor-text: url('../media/cursor-text.svg') 16 16, text;
+  --cursor-wait: url('../media/cursor-wait.svg') 16 16, wait;
+  --cursor-not-allowed: url('../media/cursor-not-allowed.svg') 16 16, not-allowed;
   font:
     14px/1.5 'Microsoft YaHei UI',
     'PingFang SC',
@@ -23,8 +26,17 @@ body {
 body :is(a, button, summary, select, label[for], [role='tab'], [role='button']) {
   cursor: var(--cursor-pointer);
 }
-body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea) {
-  cursor: text;
+body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea, [contenteditable='true']) {
+  cursor: var(--cursor-text);
+}
+body :is(:disabled, [aria-disabled='true'], [readonly]) {
+  cursor: var(--cursor-not-allowed);
+}
+body :is([aria-busy='true'], #space[inert], #workspace[inert]),
+body :is([aria-busy='true'], #space[inert], #workspace[inert]) *,
+body.is-busy,
+body.is-busy * {
+  cursor: var(--cursor-wait) !important;
 }
 * {
   box-sizing: border-box;

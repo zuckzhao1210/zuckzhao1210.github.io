@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="bronzeN" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e3c68b"/>
+      <stop offset="55%" stop-color="#a87b33"/>
+      <stop offset="100%" stop-color="#5a3e16"/>
+    </linearGradient>
+    <linearGradient id="crimsonN" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff6b57"/>
+      <stop offset="60%" stop-color="#c8332b"/>
+      <stop offset="100%" stop-color="#691412"/>
+    </linearGradient>
+  </defs>
+  <!-- Dark outline -->
+  <circle cx="16" cy="16" r="11.8" fill="#051115" stroke="#051115" stroke-width="2"/>
+  <!-- Outer bronze bevel -->
+  <circle cx="16" cy="16" r="10.4" fill="#180d10" stroke="url(#bronzeN)" stroke-width="2.2"/>
+  <!-- Inner crimson forbidden ring & diagonal slash -->
+  <circle cx="16" cy="16" r="7.4" fill="none" stroke="url(#crimsonN)" stroke-width="2.4"/>
+  <path d="M10.8 10.8 L21.2 21.2" stroke="url(#crimsonN)" stroke-width="2.8" stroke-linecap="square"/>
+  <path d="M11.2 10.4 L21.6 20.8" stroke="#ffd2c9" stroke-width="0.7" opacity="0.7"/>
+</svg>
