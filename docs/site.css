@@ -42,7 +42,7 @@ body .wrap {
 body :is(a, button) {
   color: inherit;
   letter-spacing: inherit;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 body button {
   font: inherit;

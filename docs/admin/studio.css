@@ -6,11 +6,11 @@
   --gold: #efb55c;
   --cream: #faf9f5;
   --muted: #556967;
-  --cursor-default: url('../media/cursor-default.svg') 2 2, auto;
-  --cursor-pointer: url('../media/cursor-pointer.svg') 2 2, pointer;
-  --cursor-text: url('../media/cursor-text.svg') 16 16, text;
-  --cursor-wait: url('../media/cursor-wait.svg') 16 16, wait;
-  --cursor-not-allowed: url('../media/cursor-not-allowed.svg') 16 16, not-allowed;
+  --cursor-default: url('/media/cursor-default.svg') 2 2, auto;
+  --cursor-pointer: url('/media/cursor-pointer.svg') 2 2, pointer;
+  --cursor-text: url('/media/cursor-text.svg') 16 16, text;
+  --cursor-wait: url('/media/cursor-wait.svg') 16 16, wait;
+  --cursor-not-allowed: url('/media/cursor-not-allowed.svg') 16 16, not-allowed;
   font:
     14px/1.5 'Microsoft YaHei UI',
     'PingFang SC',
@@ -62,7 +62,7 @@ select {
 button,
 a,
 summary {
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   touch-action: manipulation;
 }
 button,
@@ -95,7 +95,7 @@ button:active:not(:disabled) {
 }
 button:disabled {
   opacity: 0.42;
-  cursor: default;
+  cursor: var(--cursor-not-allowed);
 }
 a {
   color: var(--sea);
@@ -206,7 +206,7 @@ button.dark:hover:not(:disabled) {
   max-height: 17dvh;
   flex: none;
   overflow-wrap: anywhere;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
 }
 #space {
   display: flex;

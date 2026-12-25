@@ -34,7 +34,9 @@
             background: var(--bg);
             color: var(--ink);
             font: 500 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+            cursor: url('/media/cursor-default.svg') 2 2, auto;
           }
+          a, button { cursor: url('/media/cursor-pointer.svg') 2 2, pointer; }
           .top {
             background: var(--port);
             color: #fff8e6;

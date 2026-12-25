@@ -125,7 +125,7 @@
   background: #102e34;
   color: #ffca76;
   border-radius: 4px;
-  cursor: pointer;
+  cursor: var(--cursor-pointer, pointer);
 }
 .callback {
   background: #102e34;

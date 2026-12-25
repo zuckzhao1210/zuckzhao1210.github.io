@@ -510,7 +510,7 @@ main:is([data-page='notes'], [data-page='blog']) #collection {
 }
 .gallery-controls button:disabled {
   opacity: 0.4;
-  cursor: default;
+  cursor: var(--cursor-not-allowed, not-allowed);
 }
 .gallery-controls button:enabled:hover {
   background: var(--orange);
