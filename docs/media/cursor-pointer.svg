@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="goldHover" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff6d6"/>
+      <stop offset="45%" stop-color="#e8b84b"/>
+      <stop offset="100%" stop-color="#8b6423"/>
+    </linearGradient>
+    <linearGradient id="hexGlow" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#8efbf2"/>
+      <stop offset="50%" stop-color="#0ac8b9"/>
+      <stop offset="100%" stop-color="#095866"/>
+    </linearGradient>
+  </defs>
+  <!-- Subtle outer outline -->
+  <path d="M2 2 L24.5 14.2 L16.2 17.1 L13.4 25.4 Z" fill="#041216" stroke="#041216" stroke-width="2.4" stroke-linejoin="miter"/>
+  <!-- Bright gilded outer frame -->
+  <path d="M2.6 2.6 L23.4 14 L15.6 16.6 L13.1 24.3 Z" fill="url(#goldHover)"/>
+  <!-- Luminous Hextech cyan core -->
+  <path d="M5.4 5.4 L19.6 13.4 L14.4 15.2 L12.6 20.6 Z" fill="url(#hexGlow)"/>
+  <!-- Sharp specular glint -->
+  <path d="M6.4 6.4 L15.6 12.2 L13.2 13.4 L9.6 10.6 Z" fill="#ffffff" opacity="0.65"/>
+</svg>

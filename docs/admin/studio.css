@@ -6,6 +6,8 @@
   --gold: #efb55c;
   --cream: #faf9f5;
   --muted: #556967;
+  --cursor-default: url('../media/cursor-default.svg') 2 2, auto;
+  --cursor-pointer: url('../media/cursor-pointer.svg') 2 2, pointer;
   font:
     14px/1.5 'Microsoft YaHei UI',
     'PingFang SC',
@@ -13,6 +15,16 @@
     sans-serif;
   color: var(--ink);
   background: #e8ebe7;
+}
+html,
+body {
+  cursor: var(--cursor-default);
+}
+body :is(a, button, summary, select, label[for], [role='tab'], [role='button']) {
+  cursor: var(--cursor-pointer);
+}
+body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea) {
+  cursor: text;
 }
 * {
   box-sizing: border-box;

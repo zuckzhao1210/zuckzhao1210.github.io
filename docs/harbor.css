@@ -6,6 +6,18 @@
   --green: #11685f;
   --port: #102e34;
   --brass: #e8af58;
+  --cursor-default: url('media/cursor-default.svg') 2 2, auto;
+  --cursor-pointer: url('media/cursor-pointer.svg') 2 2, pointer;
+}
+html,
+body {
+  cursor: var(--cursor-default);
+}
+body :is(a, button, summary, select, label[for], [role='tab'], [role='button'], .zoomable) {
+  cursor: var(--cursor-pointer);
+}
+body :is(input:not([type='button']):not([type='submit']):not([type='checkbox']):not([type='radio']), textarea) {
+  cursor: text;
 }
 body .nav {
   background: var(--port);

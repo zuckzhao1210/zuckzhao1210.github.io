@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <defs>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f7ebd2"/>
+      <stop offset="45%" stop-color="#c89b3c"/>
+      <stop offset="100%" stop-color="#6e5020"/>
+    </linearGradient>
+    <linearGradient id="core" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#1e6f78"/>
+      <stop offset="55%" stop-color="#0b3a44"/>
+      <stop offset="100%" stop-color="#071e24"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff8e3"/>
+      <stop offset="100%" stop-color="#c89b3c" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- Subtle dark outline for high contrast on light/dark pages -->
+  <path d="M2 2 L24.5 14.2 L16.2 17.1 L13.4 25.4 Z" fill="#051115" stroke="#051115" stroke-width="2.4" stroke-linejoin="miter"/>
+  <!-- Outer Hextech bronze-gold bevel -->
+  <path d="M2.6 2.6 L23.4 14 L15.6 16.6 L13.1 24.3 Z" fill="url(#gold)"/>
+  <!-- Inner dark teal core -->
+  <path d="M5.4 5.4 L19.6 13.4 L14.4 15.2 L12.6 20.6 Z" fill="url(#core)"/>
+  <!-- Crisp top-edge metallic highlight -->
+  <path d="M3.2 3.2 L22.2 13.7 L19.2 13.6 L5.2 5.4 Z" fill="url(#shine)" opacity="0.85"/>
+  <!-- Small center hex gem accent -->
+  <path d="M8.4 8.4 L13.5 12.2 L11.7 13.6 L9.9 12 Z" fill="#46c9c2" opacity="0.75"/>
+</svg>
