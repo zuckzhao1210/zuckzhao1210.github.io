@@ -1,5 +1,15 @@
 [
   {
+    "slug": "SLAM定位进阶-Day02-Hessian与特征值",
+    "title": "SLAM 认知拓展 02｜激光点都在远处，为什么机器人仍可能把转弯当成平移？",
+    "date": "2026-12-26",
+    "section": "notes",
+    "topic": "SLAM 与导航",
+    "tags": [],
+    "description": "",
+    "icon": "pistol"
+  },
+  {
     "slug": "SLAM定位进阶-Day01-旋转约束与雅可比矩阵",
     "title": "SLAM 认知拓展 01｜机器人为什么能通过一面墙判断自己转了多少度？",
     "date": "2026-12-24",

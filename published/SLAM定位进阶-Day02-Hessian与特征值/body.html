@@ -1,0 +1,118 @@
+<p><strong>2026-12-25</strong>　·　SLAM 定位进阶　·　第 2 天 / 共 10 天　·　约 8 分钟</p>
+<blockquote>
+<p>昨天用两个点的残差差值除以它们沿墙的间距，估算转角。如果这两个点都在四米开外，却只隔了二十厘米，四米和二十厘米，哪个决定了我们能否分清平移和转动？</p>
+</blockquote>
+<p><strong>今天的目标</strong>　学会从一个小矩阵里找出，哪两种位姿变化叠在一起，最容易被激光匹配漏掉。</p>
+<h2>01　先把机器人“挪错”一点</h2>
+<p>沿用<a href="https://zuckzhao1210.github.io/posts/SLAM%E5%AE%9A%E4%BD%8D%E8%BF%9B%E9%98%B6-Day01-%E6%97%8B%E8%BD%AC%E7%BA%A6%E6%9D%9F%E4%B8%8E%E9%9B%85%E5%8F%AF%E6%AF%94%E7%9F%A9%E9%98%B5/">第一天的直墙</a>。假设 KITT15 的激光点正好落在地图的墙上。现在只改电脑里的估计位姿，看看这些点会离墙多远。</p>
+<pre><code class="language-text">俯视图                 +Y
+                        ↑
+分散采样    ●───────────●───────────●────  y = 2 m
+           −4           0           4      x (m)
+                        │
+                        O ──────────────→ +X
+
+同一面墙，改为只看右侧一小段，局部放大
+                         ●─────●─────●
+                        3.9   4.0   4.1    x (m)
+</code></pre>
+<p>墙面上没有可辨认的角点。只要变换后的点仍在直墙范围内，沿 X 挪动，点到墙的有符号距离 r = y′ − 2 就不变。<strong>沿墙方向已经缺少约束。</strong> 今天先固定 X，专看另外两个量。</p>
+<span class="tex-block">r_i \approx \Delta Y + x_i\,\Delta\theta</span><p>读作「第 i 个点的残差 ≈ 整体上下平移量 + 转动带来的上下位移」。ΔY 向上为正，xᵢ 是点相对旋转中心的横坐标，两者用米。Δθ 逆时针为正，用弧度。以下按小角度、固定匹配关系和等权重计算。</p>
+<h2>02　同一个错误，两组点能看出多少？</h2>
+<p>把估计位置向下挪 1 cm，同时逆时针转 0.0025 rad，约 0.14°。先算 x = 4 m 的点。</p>
+<span class="tex-block">r \approx -0.01 + 4 \times 0.0025 = 0\ \mathrm{m}</span><p>平移使它下降 10 mm，转动恰好让它上升 10 mm。换成旁边的点呢？</p>
+<table>
+<thead>
+<tr>
+<th>采样位置 x（m）</th>
+<th>转动造成的上下位移（mm）</th>
+<th>叠加向下平移后的残差（mm）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>−4、0、4</td>
+<td>−10、0、+10</td>
+<td><strong>−20、−10、0</strong></td>
+</tr>
+<tr>
+<td>3.9、4、4.1</td>
+<td>+9.75、+10、+10.25</td>
+<td><strong>−0.25、0、+0.25</strong></td>
+</tr>
+</tbody>
+</table>
+<p>第二组最外侧两点只差 0.5 mm。回到昨天的公式，分母是 <strong>0.2 m 的间距</strong>。同样大小的残差测量误差，除以越小的间距，对转角估计的影响就越大。</p>
+<h2>03　让 Hessian 帮你找到这个方向</h2>
+<p>刚才我们碰巧试出了一个容易漏掉的组合。怎样让算法自己找到它？</p>
+<p>先把转角换成长度。令 u = 4 m × Δθ，表示转动在 x = 4 m 处引起的上下位移。现在 ΔY 和 u 都用米。每个点对这两个量的敏感度写成一行，叠起来就是昨天的雅可比矩阵 J。</p>
+<span class="tex-block">r_i \approx \Delta Y + \frac{x_i}{4\,\mathrm{m}}u
+\qquad
+J_i = \begin{bmatrix}1 &amp; x_i/(4\,\mathrm{m})\end{bmatrix}</span><p>用残差平方和的一半衡量匹配代价 E。代价在各方向上弯曲得多厉害，由海森矩阵（Hessian）描述。对这里的线性化模型，把 J 的列两两做点积即可得到 H。这个做法用于<a href="https://ceres-solver.readthedocs.io/latest/nnls_solving.html">高斯–牛顿法</a>，对原始非线性问题通常是近似。</p>
+<span class="tex-block">E = \frac{1}{2}\sum_i r_i^2
+\qquad
+H = J^\mathsf{T}J</span><table>
+<thead>
+<tr>
+<th>采样</th>
+<th>J 的第一列</th>
+<th>J 的第二列</th>
+<th>H 按行写出</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分散在 −4、0、4 m</td>
+<td>(1, 1, 1)</td>
+<td>(−1, 0, 1)</td>
+<td><code>[3, 0]</code>、<code>[0, 2]</code></td>
+</tr>
+<tr>
+<td>极限情形，三个点都在 4 m</td>
+<td>(1, 1, 1)</td>
+<td>(1, 1, 1)</td>
+<td><code>[3, 3]</code>、<code>[3, 3]</code></td>
+</tr>
+</tbody>
+</table>
+<p>第一组的交叉项是 1 × (−1) + 1 × 0 + 1 × 1 = 0。第二组两列完全一样，代价只取决于 ΔY + u。试着把刚才「向下挪、逆时针转」的方向写成 (−1, 1)，乘一下。</p>
+<pre><code class="language-text">[ 3  3 ] [−1]   [ 0 ]       两行都是 3 × (−1) + 3 × 1
+[ 3  3 ] [ 1] = [ 0 ]
+</code></pre>
+<p>如果 H 乘以一个非零方向 v，得到 λ 倍的 v，就称 v 为<strong>特征向量</strong>，λ 为<strong>特征值</strong>。上面算出的 λ = 0，说明沿这个组合方向微调，线性化代价完全不变。反过来，试 (1, 1)，结果是 (6, 6)，对应 λ = 6。两个方向明明都改动了平移和转角，为什么一个看不见，另一个却非常明显？</p>
+<p><strong>特征值给出了比较方法。</strong> 从残差为零的位置出发，把特征向量缩放到长度 1，沿它走 t 米，代价就增加 λt²/2。走同样远，λ 越小，这组点越难察觉变化。</p>
+<p>可以想象一条山谷。横穿山谷要爬坡，顺着平坦的谷底走，高度几乎不变。这里的高度对应代价，谷底的走向对应最小特征值的方向。这个比喻只描述估计误差附近的地形，机器人本身可以静止不动。</p>
+<h2>04　回到定位日志</h2>
+<p><strong>残差小，说明当前点贴着墙。最小特征值小，说明沿某个方向改动位姿，点依然能贴着墙。</strong> 对 3.9、4、4.1 m 这组点，抵消还差一点，最小特征值也就接近零。这就是几何退化给定位带来的困难。</p>
+<p>看离线回放时，先确认矩阵包含哪些变量，再看最小特征值对应的向量。若放回 X，单面直墙沿 X 始终有一个零特征值，还要检查另一个弱方向。比较两帧时，统一转角换算尺度，并留意点数和权重。本文数字仅用于手算，不作实机阈值。</p>
+<p><strong>明天</strong>　同样的测距噪声，在不同方向会放大成多大的位姿误差？我们用协方差来描述它。</p>
+<h2>05　延伸阅读</h2>
+<ul>
+<li><a href="https://www.open3d.org/docs/latest/tutorial/pipelines/icp_registration.html#point-to-plane-icp">Open3D · Point-to-plane ICP</a>　看法向量如何选出垂直墙面的位移。本文用二维直线演示同一原理。</li>
+<li><a href="https://www.cs.cmu.edu/~kaess/pub/Zhang16icra.pdf#page=1">Zhang、Kaess、Singh · On Degeneracy of Optimization-based State Estimation Problems</a>　读图 3，观察不同特征向量代表的方向，以及作者如何区分强约束和弱约束。</li>
+</ul>
+<h2>06　理解测试</h2>
+<p><strong>答题状态</strong>　待作答。沿用本课的小角度模型，三题都固定 X。</p>
+<h3>1　两个点离墙多远？</h3>
+<p>墙上两点的 x 分别为 2.9 m 和 3.1 m。设 ΔY = −0.006 m，Δθ = +0.002 rad。按上述顺序，两个点的有符号残差分别是多少毫米？</p>
+<blockquote>
+<p>我的答案　________ mm，________ mm</p>
+</blockquote>
+<h3>2　哪个组合最容易被漏掉？</h3>
+<p>三个点都在 x = −4 m 处。仍取 u = 4 m × Δθ。下列哪组 (ΔY, u) 能使三个线性化残差同时为零？单选。</p>
+<ul>
+<li>[ ] A. (+1 cm, −1 cm)</li>
+<li>[ ] B. (+1 cm, +1 cm)</li>
+<li>[ ] C. (0 cm, +1 cm)</li>
+</ul>
+<blockquote>
+<p>我的选择　________</p>
+</blockquote>
+<h3>3　从矩阵判断方向</h3>
+<p>另一帧的 H 如下，变量顺序为 (ΔY, u)。已知两个特征方向分别为 (1, 1) 和 (1, −1)。请分别做矩阵乘法，找出较弱的方向及其特征值。方向整体反号视为同一答案。</p>
+<pre><code class="language-text">H = [ 5  4 ]
+    [ 4  5 ]
+</code></pre>
+<blockquote>
+<p>较弱的方向　________　　对应的特征值　________</p>
+</blockquote>
